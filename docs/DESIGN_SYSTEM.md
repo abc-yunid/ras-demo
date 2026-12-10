@@ -60,13 +60,15 @@ The default Tailwind palette is wiped (`--color-*: initial`). Only these utiliti
 
 ### Brand and interactive
 
-| Token                    | Hex                   | Role                                                                                                             | Source         |
-| ------------------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
-| `brand-cyan`             | `#069BD7`             | Logo blue. **Decorative only**: 3px accent rules on headers, cards, table heads, dropdowns. Never text (3.14:1). | CSS (logo SVG) |
-| `primary`                | `#0078CF`             | Links, filled buttons, active tab underline, modal top border, info alert, pagination.                           | CSS            |
-| `primary-dark`           | `#005AA3`             | Hover/pressed state of primary, **the focus ring**.                                                              | CSS            |
-| `accent-light-blue`      | `#78CDF0`             | Selected link on dark (`gray-900`) bars only.                                                                    | CSS            |
-| `purple` / `purple-dark` | `#76489D` / `#4F2C6C` | Secondary alert/button variant. Use sparingly.                                                                   | CSS            |
+| Token                    | Hex                   | Role                                                                                                                | Source         |
+| ------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `brand-cyan`             | `#069BD7`             | Logo blue. **Decorative only**: 3px accent rules on headers, cards, table heads, dropdowns. Never text (3.14:1).    | CSS (logo SVG) |
+| `primary`                | `#0078CF`             | Links, filled buttons, active tab underline, modal top border, info alert, pagination.                              | CSS            |
+| `primary-dark`           | `#005AA3`             | Hover/pressed state of primary, **the focus ring**.                                                                 | CSS            |
+| `accent-light-blue`      | `#78CDF0`             | Selected link on dark (`gray-900`) bars only.                                                                       | CSS            |
+| `primary-50`             | `#E8F5FB`             | Row hover, current nav item, `New` badge, Company messages. Text on it is `primary-dark` or `ink`, never `primary`. | RAS            |
+| `primary-100`            | `#CDEAF6`             | `In progress` badge, current progress-step halo, Company message border.                                            | RAS            |
+| `purple` / `purple-dark` | `#76489D` / `#4F2C6C` | Secondary alert/button variant. Use sparingly.                                                                      | CSS            |
 
 ### Neutrals
 
@@ -83,14 +85,20 @@ The default Tailwind palette is wiped (`--color-*: initial`). Only these utiliti
 
 ### Semantic
 
-| Token            | Hex       | Role                                                            | Source                 |
-| ---------------- | --------- | --------------------------------------------------------------- | ---------------------- |
-| `success`        | `#00882B` | Success alert. Checked checkbox/radio/switch. Completed status. | CSS                    |
-| `error`          | `#D93927` | Error alert, field error text/icon/border, open/urgent status   | CSS + CS ("Alert Red") |
-| `error-bg`       | `#FCF0EE` | Tinted background of an input in error                          | CS                     |
-| `warning-bg`     | `#FDEE8A` | Warning alert background (text is `ink`)                        | CSS                    |
-| `warning-border` | `#E3D67C` | Bottom border of a warning alert                                | CSS                    |
-| `info`           | `#0078CF` | Info alert (same value as `primary`)                            | CSS                    |
+| Token            | Hex       | Role                                                                                                  | Source                 |
+| ---------------- | --------- | ----------------------------------------------------------------------------------------------------- | ---------------------- |
+| `success`        | `#00882B` | Success alert. Checked checkbox/radio/switch. Completed status.                                       | CSS                    |
+| `error`          | `#D93927` | Error alert, field error text/icon/border, open/urgent status                                         | CSS + CS ("Alert Red") |
+| `error-bg`       | `#FCF0EE` | Tinted background of an input in error                                                                | CS                     |
+| `warning-bg`     | `#FDEE8A` | Warning alert background (text is `ink`)                                                              | CSS                    |
+| `warning-border` | `#E3D67C` | Bottom border of a warning alert                                                                      | CSS                    |
+| `info`           | `#0078CF` | Info alert (same value as `primary`)                                                                  | CSS                    |
+| `attention`      | `#E0996B` | **Decorative only** (2.35:1 on white): row stripe, tile top border, 8–14 day bucket fill. Never text. | RAS                    |
+| `attention-50`   | `#FBEFE6` | Awaiting badge, hot nav counts, High priority badge                                                   | RAS                    |
+| `attention-ink`  | `#7A3F12` | Text on `attention-50` (7.30:1) and near-target age                                                   | RAS                    |
+| `flag`           | `#8C6605` | Flagged state text and tile border. On `flag-50` use weight 600+ (4.55:1).                            | RAS                    |
+| `flag-50`        | `#F6EFDC` | Flagged fill, internal-note bubble                                                                    | RAS                    |
+| `flag-border`    | `#E3D3A6` | Decorative border on `flag-50` surfaces                                                               | RAS                    |
 
 ### Usage rules
 
@@ -169,13 +177,13 @@ The Tailwind defaults are replaced. Mobile-first, `min-width`:
 
 ### Radius
 
-| Token                    | Value | Use                                                                                |
-| ------------------------ | ----- | ---------------------------------------------------------------------------------- |
-| `rounded-none` (default) | 0     | **Surfaces, cards, inputs, modals, focus rings.** The system is square by default. |
-| `rounded-sm`             | 4px   | Outline-style buttons, inline info messages                                        |
-| `rounded-card`           | 8px   | Program/status tiles (newer pattern)                                               |
-| `rounded-pill`           | 50px  | **All buttons**                                                                    |
-| `rounded-full`           | 50%   | Icon circles, radios, switch knob                                                  |
+| Token                    | Value | Use                                                                                                                                                                                 |
+| ------------------------ | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rounded-none` (default) | 0     | **Surfaces, cards, inputs, modals, focus rings.** The system is square by default.                                                                                                  |
+| `rounded-sm`             | 4px   | Outline-style buttons, inline info messages. Also **dense application surfaces** (ticketing tiles, cards, table wrapper, thread messages, toasts, `sm` controls), per SW-5 spec D6. |
+| `rounded-card`           | 8px   | Program/status tiles (newer pattern)                                                                                                                                                |
+| `rounded-pill`           | 50px  | **All buttons**                                                                                                                                                                     |
+| `rounded-full`           | 50%   | Icon circles, radios, switch knob                                                                                                                                                   |
 
 ### Elevation
 
@@ -234,6 +242,13 @@ Target: **WCAG 2.1 AA**.
 | `error` on `error-bg`             | 4.13     | ⚠️ do not use for text                                     |
 | `gray-300` on white               | 1.53     | ❌ decorative borders only                                 |
 | `ink-muted` on `gray-900`         | 2.39     | ❌ never                                                   |
+| `primary-dark` on `primary-50`    | 6.31     | ✅ text on the light blue tint                             |
+| `ink` on `primary-50`             | 12.91    | ✅                                                         |
+| `primary` on `primary-50`         | 4.12     | ❌ never                                                   |
+| `primary-dark` on `primary-100`   | 5.58     | ✅ `In progress` badge                                     |
+| `attention-ink` on `attention-50` | 7.30     | ✅ Awaiting badge, hot counts                              |
+| `flag` on `flag-50`               | 4.55     | ✅ weight 600+ only                                        |
+| `attention` on white              | 2.35     | ❌ decorative only                                         |
 
 ### Focus
 
