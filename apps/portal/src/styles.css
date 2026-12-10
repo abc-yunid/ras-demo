@@ -1,5 +1,8 @@
 /* Tailwind v4 entry. Sources are explicit so docs/ and references/ are never scanned. */
 @import 'tailwindcss' source(none);
+/* CDK also injects its overlay CSS unlayered at runtime, so this layer does not let utilities win:
+   a utility that must override CDK (the drawer backdrop's duration-200!) needs Tailwind's `!`. */
+@import '@angular/cdk/overlay-prebuilt.css' layer(components);
 @import '../../../libs/shared/ui/src/styles/theme.css';
 
 @source './';

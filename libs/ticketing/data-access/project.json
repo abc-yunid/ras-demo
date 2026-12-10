@@ -1,0 +1,10 @@
+{
+  "name": "ticketing-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/ticketing/data-access/src",
+  "prefix": "ras",
+  "projectType": "library",
+  "tags": ["scope:ticketing", "type:data-access"],
+  "// targets": "to see all targets run: nx show project ticketing-data-access --web",
+  "targets": {}
+}

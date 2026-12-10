@@ -6,6 +6,9 @@ import { Button } from './button';
   imports: [Button],
   template: `
     <button rasButton id="default">Pay bill</button>
+    <button rasButton size="sm" id="sm">Send</button>
+    <button rasButton="secondary" size="sm" id="secsm">Reopen</button>
+    <a rasButton="link" size="sm" id="linksm" href="/x">Show</a>
     <button rasButton="secondary" id="secondary">Cancel</button>
     <a rasButton="link" id="link" href="/help">Help</a>
     <a rasButton id="off" href="#pay" aria-disabled="true" (click)="onClick()"
@@ -75,6 +78,32 @@ describe('Button', () => {
     const el = render()('default');
     expect(el.classList).toContain('bg-primary');
     expect(el.classList).toContain('rounded-pill');
+  });
+
+  describe('size', () => {
+    it('defaults to md', () => {
+      const el = render()('default');
+      expect(el.classList).toContain('min-h-12.5');
+      expect(el.classList).toContain('text-base');
+    });
+
+    it('swaps to the compact sm size on primary and secondary', () => {
+      const q = render();
+      for (const id of ['sm', 'secsm']) {
+        expect(q(id).classList).toContain('min-h-9');
+        expect(q(id).classList).toContain('px-4');
+        expect(q(id).classList).toContain('text-sm');
+        expect(q(id).classList).not.toContain('min-h-12.5');
+        expect(q(id).classList).not.toContain('text-base');
+      }
+      expect(q('secsm').classList).toContain('bg-white');
+    });
+
+    it('only shrinks the text of a link', () => {
+      const el = render()('linksm');
+      expect(el.classList).toContain('text-sm');
+      expect(el.classList).not.toContain('min-h-9');
+    });
   });
 
   it('applies the secondary and link variants', () => {

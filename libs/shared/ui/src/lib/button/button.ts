@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'link';
+export type ButtonSize = 'md' | 'sm';
 
 const BASE =
   'inline-flex items-center justify-center gap-2 font-sans font-extrabold uppercase transition-colors duration-200 ' +
@@ -16,14 +17,24 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'min-h-12.5 rounded-pill border-2 border-primary bg-primary px-6.25 py-2.5 text-base text-white no-underline ' +
+    'rounded-pill border-2 border-primary bg-primary text-white no-underline ' +
     'hover:border-primary-dark hover:bg-primary-dark hover:no-underline active:bg-primary-dark ' +
     'disabled:border-gray-200 disabled:bg-gray-200 disabled:text-gray-600',
   secondary:
-    'min-h-12.5 rounded-pill border-2 border-primary bg-white px-6.25 py-2.5 text-base text-primary no-underline ' +
+    'rounded-pill border-2 border-primary bg-white text-primary no-underline ' +
     'hover:bg-gray-50 hover:text-primary-dark hover:no-underline active:border-primary-dark active:text-primary-dark ' +
     'disabled:border-gray-600 disabled:text-gray-600',
-  link: 'bg-transparent p-0 text-base text-primary underline hover:text-primary-dark disabled:text-gray-600',
+  link: 'bg-transparent p-0 text-primary underline hover:text-primary-dark disabled:text-gray-600',
+};
+
+/** Box size per size; the link variant only takes the text size. */
+const SIZES: Record<ButtonSize, string> = {
+  md: 'min-h-12.5 px-6.25 py-2.5 text-base',
+  sm: 'min-h-9 px-4 py-1 text-sm',
+};
+const LINK_SIZES: Record<ButtonSize, string> = {
+  md: 'text-base',
+  sm: 'text-sm',
 };
 
 /**
@@ -104,7 +115,13 @@ export class Button implements AfterViewChecked {
     alias: 'rasButton',
   });
 
-  protected readonly classes = computed(
-    () => `${BASE} ${VARIANTS[this.variant() || 'primary']}`,
-  );
+  /** `sm` is the compact control size used in dense UI (toolbars, drawers). */
+  readonly size = input<ButtonSize>('md');
+
+  protected readonly classes = computed(() => {
+    const variant = this.variant() || 'primary';
+    const size =
+      variant === 'link' ? LINK_SIZES[this.size()] : SIZES[this.size()];
+    return `${BASE} ${VARIANTS[variant]} ${size}`;
+  });
 }

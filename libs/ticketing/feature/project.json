@@ -1,0 +1,10 @@
+{
+  "name": "ticketing-feature",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/ticketing/feature/src",
+  "prefix": "ras",
+  "projectType": "library",
+  "tags": ["scope:ticketing", "type:feature"],
+  "// targets": "to see all targets run: nx show project ticketing-feature --web",
+  "targets": {}
+}

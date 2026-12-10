@@ -15,8 +15,9 @@ official [`nrwl/angular-template`](https://github.com/nrwl/angular-template) wit
 and API removed. It is a client-side SPA (no SSR), zoneless, with standalone components only.
 The architecture is feature-first, and Nx libraries act as enforced boundaries.
 
-The workspace is **blank**: one app shell (`portal`), one shared UI library (`shared-ui`), design
-tokens, and boundary rules. No domain has been built yet.
+The workspace holds one app shell (`portal`), one shared UI library (`shared-ui`), design
+tokens, boundary rules, and one business domain: `ticketing` (SW-5), in four libraries under
+`libs/ticketing/`.
 
 ## Essential Commands
 
@@ -67,8 +68,8 @@ pnpm exec nx g @nx/js:library libs/<domain>/domain --name=<domain>-domain \
   --tags=scope:<domain>,type:domain --dry-run
 ```
 
-A new `scope:<domain>` also needs its own block in `eslint.config.mjs`. There is a commented
-template there.
+A new `scope:<domain>` also needs its own block in `eslint.config.mjs`. Copy the
+`scope:ticketing` block there.
 
 ## Deep-Dive Docs
 
@@ -105,11 +106,15 @@ dependency or build boundary. Keep tests next to the code (`*.spec.ts`).
 
 ### Projects today
 
-| Project      | Path              | Tags                       | Import path      |
-| ------------ | ----------------- | -------------------------- | ---------------- |
-| `portal`     | `apps/portal`     | `scope:portal`, `type:app` | (app)            |
-| `portal-e2e` | `apps/portal-e2e` | `scope:portal`, `type:e2e` | (e2e)            |
-| `shared-ui`  | `libs/shared/ui`  | `scope:shared`, `type:ui`  | `@ras/shared/ui` |
+| Project                 | Path                         | Tags                                  | Import path                  |
+| ----------------------- | ---------------------------- | ------------------------------------- | ---------------------------- |
+| `portal`                | `apps/portal`                | `scope:portal`, `type:app`            | (app)                        |
+| `portal-e2e`            | `apps/portal-e2e`            | `scope:portal`, `type:e2e`            | (e2e)                        |
+| `shared-ui`             | `libs/shared/ui`             | `scope:shared`, `type:ui`             | `@ras/shared/ui`             |
+| `ticketing-domain`      | `libs/ticketing/domain`      | `scope:ticketing`, `type:domain`      | `@ras/ticketing/domain`      |
+| `ticketing-data-access` | `libs/ticketing/data-access` | `scope:ticketing`, `type:data-access` | `@ras/ticketing/data-access` |
+| `ticketing-ui`          | `libs/ticketing/ui`          | `scope:ticketing`, `type:ui`          | `@ras/ticketing/ui`          |
+| `ticketing-feature`     | `libs/ticketing/feature`     | `scope:ticketing`, `type:feature`     | `@ras/ticketing/feature`     |
 
 ### Tags and dependency policy (enforced by `@nx/enforce-module-boundaries`)
 
@@ -215,7 +220,10 @@ For any UI task, ALWAYS read [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) an
 
 - **`references/` is local-only** (RFP/proposal material, ignored by git). Read it for domain
   context when asked. **Never commit it, quote it into code, or copy it into docs.** The repo
-  is public.
+  is public. The RFP and proposal PDFs are never quoted. One exception: the ticketing
+  prototype (`references/RAMP-Ph2_ESCO_Ticketing_Prototype.html`) is allowed as design input
+  for SW-5. Its sample data, UI copy and logo may be reproduced in code; the file itself is
+  still never committed.
 - Run the quality gates above before reporting a task complete, and paste the output.
 - Use generators with `--dry-run` first. Inspect `nx graph` after adding or removing projects.
 - Keep dependencies lean. Every new runtime dependency needs a reason (and an ADR if it shapes

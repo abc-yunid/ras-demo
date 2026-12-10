@@ -32,6 +32,8 @@
   --color-brand-cyan: #069bd7; /* accent rules/icons only — 3.14:1 on white, never text */
   --color-primary: #0078cf; /* links, filled buttons, info */
   --color-primary-dark: #005aa3; /* pressed, hover, focus ring */
+  --color-primary-50: #e8f5fb; /* row hover, current nav, New badge; text on it is primary-dark or ink */
+  --color-primary-100: #cdeaf6; /* In progress badge, current step halo */
   --color-accent-light-blue: #78cdf0; /* selected link on dark bars */
   --color-purple: #76489d;
   --color-purple-dark: #4f2c6c;
@@ -49,6 +51,12 @@
   --color-warning-bg: #fdee8a;
   --color-warning-border: #e3d67c;
   --color-info: #0078cf;
+  --color-attention: #e0996b; /* decorative only — 2.35:1 on white, never text */
+  --color-attention-50: #fbefe6; /* Awaiting badge, hot counts, High badge */
+  --color-attention-ink: #7a3f12; /* text on attention-50 (7.30:1) */
+  --color-flag: #8c6605; /* flagged state; 600+ weight on flag-50 (4.55:1) */
+  --color-flag-50: #f6efdc; /* flagged fill, internal-note bubble */
+  --color-flag-border: #e3d3a6; /* decorative border on flag-50 */
 
   /* semantic aliases — prefer these in feature code */
   --color-canvas: var(--color-gray-200);
