@@ -64,10 +64,11 @@ export class DrawerService {
         'ease-out',
         'motion-reduce:transition-none',
       ],
+      // Important: CDK injects its overlay CSS (a 400ms backdrop fade) outside any layer.
       backdropClass: [
         'bg-black/50',
-        'duration-200',
-        'motion-reduce:transition-none',
+        'duration-200!',
+        'motion-reduce:transition-none!',
       ],
     });
     this.ref = ref;

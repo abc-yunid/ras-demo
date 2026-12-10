@@ -151,6 +151,18 @@ describe('DrawerService', () => {
     expect(panel()).toBeNull();
   });
 
+  it('marks the backdrop fade important so it outranks the overlay CSS CDK injects unlayered', async () => {
+    const { service } = await setup();
+    await open(service);
+    const backdrop = document.querySelector(
+      '.cdk-overlay-backdrop',
+    ) as HTMLElement;
+    // CDK's runtime styles set 400ms (and 1ms under reduced motion) outside any
+    // layer, so a plain layered utility loses; the browser drive measures it.
+    expect(backdrop.classList).toContain('duration-200!');
+    expect(backdrop.classList).toContain('motion-reduce:transition-none!');
+  });
+
   it('closes once when close() is called twice', async () => {
     animated();
     const { service } = await setup();
