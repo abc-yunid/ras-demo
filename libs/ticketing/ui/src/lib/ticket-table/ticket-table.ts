@@ -70,7 +70,12 @@ const STRIPE = 'shadow-[inset_4px_0_0_var(--color-attention)]';
   ],
   template: `
     <div class="overflow-auto rounded-sm border border-gray-300 bg-white">
-      <table cdk-table [dataSource]="rows()" class="w-full border-collapse">
+      <table
+        cdk-table
+        [dataSource]="rows()"
+        [trackBy]="trackById"
+        class="w-full border-collapse"
+      >
         <caption class="sr-only">
           Tickets
         </caption>
@@ -220,6 +225,8 @@ export class TicketTable {
   protected readonly isNearTarget = isNearTarget;
   protected readonly needsEsco = needsEsco;
   protected readonly lastUpdate = lastUpdate;
+  /** Store actions replace the ticket object; keep its row (and focus) by id. */
+  protected readonly trackById = (_: number, t: Ticket): string => t.id;
 
   protected ariaSort(col: TicketColumn): 'ascending' | 'descending' | 'none' {
     const s = this.sort();

@@ -7,10 +7,13 @@ export interface SegmentOption<T extends string> {
 export type SegmentedTone = 'primary' | 'neutral';
 
 const GROUP: Record<SegmentedTone, string> = {
-  primary: 'inline-flex overflow-hidden rounded-pill border-2 border-primary',
-  neutral: 'inline-flex overflow-hidden rounded-pill border border-gray-600',
+  primary: 'inline-flex rounded-pill border-2 border-primary',
+  neutral: 'inline-flex rounded-pill border border-gray-600',
 };
-const BUTTON = 'px-4 py-1.5 text-sm transition-colors duration-150';
+// No overflow clipping on the group: it would cut off the focus ring. The end
+// buttons carry the pill corners instead.
+const BUTTON =
+  'px-4 py-1.5 text-sm transition-colors duration-150 first:rounded-l-pill last:rounded-r-pill';
 const ON = 'bg-primary text-white font-bold';
 const OFF: Record<SegmentedTone, string> = {
   primary: 'bg-white text-primary font-bold hover:bg-gray-50',

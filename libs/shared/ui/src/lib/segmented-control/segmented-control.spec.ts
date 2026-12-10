@@ -45,6 +45,14 @@ describe('SegmentedControl', () => {
     expect(buttons().every((b) => b.type === 'button')).toBe(true);
   });
 
+  it('does not clip the focus ring: no overflow-hidden, pill corners on the end buttons', () => {
+    const { el, buttons } = setup();
+    const group = el.querySelector('[role="group"]') as HTMLElement;
+    expect(group.classList).not.toContain('overflow-hidden');
+    expect(buttons()[0].classList).toContain('first:rounded-l-pill');
+    expect(buttons()[1].classList).toContain('last:rounded-r-pill');
+  });
+
   it('marks the current option pressed', () => {
     const { buttons } = setup();
     expect(buttons()[0].getAttribute('aria-pressed')).toBe('true');

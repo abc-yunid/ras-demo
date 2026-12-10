@@ -139,10 +139,11 @@ describe('TicketListPage', () => {
       expect(open).toHaveBeenCalledWith(expect.anything(), {
         data: { id: 'RA-10482' },
         ariaLabelledBy: 'drawer-title',
-        restoreFocus: 'tr[data-ticket-id="RA-10482"]',
+        restoreFocus: false,
       });
       closed.next(undefined);
       expect(store.openId()).toBeNull();
+      expect(document.activeElement).toBe(row('RA-10482'));
     });
 
     it('ESCO rows show the attention stripe on Awaiting', async () => {

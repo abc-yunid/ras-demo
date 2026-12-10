@@ -15,8 +15,9 @@ official [`nrwl/angular-template`](https://github.com/nrwl/angular-template) wit
 and API removed. It is a client-side SPA (no SSR), zoneless, with standalone components only.
 The architecture is feature-first, and Nx libraries act as enforced boundaries.
 
-The workspace is **blank**: one app shell (`portal`), one shared UI library (`shared-ui`), design
-tokens, and boundary rules. No domain has been built yet.
+The workspace holds one app shell (`portal`), one shared UI library (`shared-ui`), design
+tokens, boundary rules, and one business domain: `ticketing` (SW-5), in four libraries under
+`libs/ticketing/`.
 
 ## Essential Commands
 
@@ -67,8 +68,8 @@ pnpm exec nx g @nx/js:library libs/<domain>/domain --name=<domain>-domain \
   --tags=scope:<domain>,type:domain --dry-run
 ```
 
-A new `scope:<domain>` also needs its own block in `eslint.config.mjs`. There is a commented
-template there.
+A new `scope:<domain>` also needs its own block in `eslint.config.mjs`. Copy the
+`scope:ticketing` block there.
 
 ## Deep-Dive Docs
 

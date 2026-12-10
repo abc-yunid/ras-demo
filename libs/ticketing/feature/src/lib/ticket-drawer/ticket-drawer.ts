@@ -1,5 +1,5 @@
 import { DIALOG_DATA } from '@angular/cdk/dialog';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import {
   Badge,
   DrawerService,
@@ -143,19 +143,18 @@ import type { TicketDrawerData } from '../open-ticket';
                 <ras-priority-select
                   selectId="d-prio"
                   [value]="t.coPrio"
-                  (valueChange)="setPriority(t.id, $event)"
+                  (valueChange)="setPriority(t.id, $event, reasonInput)"
                 />
                 <label for="d-reason" class="sr-only"
                   >Reason for priority change</label
                 >
                 <input
+                  #reasonInput
                   rasInput
                   size="sm"
                   id="d-reason"
                   class="mt-1.5 w-full"
                   placeholder="Reason, e.g. affects 40 accounts"
-                  [value]="reason()"
-                  (input)="reason.set(asValue($event))"
                 />
                 <p class="mt-1 text-xs text-ink-muted">
                   Target age for {{ t.coPrio }}: {{ target() }}
@@ -230,7 +229,6 @@ export class TicketDrawer {
   protected readonly statuses = STATUSES;
   protected readonly handledBy = handledBy;
   protected readonly ticket = this.store.ticket(this.data.id);
-  protected readonly reason = signal('');
   protected readonly company = computed(() => this.store.role() === 'company');
   protected readonly age = computed(() => {
     const t = this.ticket();
@@ -245,13 +243,15 @@ export class TicketDrawer {
     return t ? SLA_DAYS[t.coPrio] : 0;
   });
 
-  protected asValue(event: Event): string {
-    return (event.target as HTMLInputElement).value;
-  }
-
-  /** Changing the select applies the reason typed beside it. */
-  protected setPriority(id: string, priority: Priority): void {
-    this.notify(this.store.setPriority(id, priority, this.reason().trim()));
+  /** Changing the select applies the reason typed beside it, then clears it. */
+  protected setPriority(
+    id: string,
+    priority: Priority,
+    reason: HTMLInputElement,
+  ): void {
+    const notice = this.store.setPriority(id, priority, reason.value.trim());
+    if (notice) reason.value = ''; // a reason belongs to one change
+    this.notify(notice);
   }
 
   protected setStatus(id: string, event: Event): void {

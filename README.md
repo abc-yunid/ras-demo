@@ -2,8 +2,8 @@
 
 Nx 24 + Angular 22 workspace, seeded from the official
 [Nx Angular template](https://github.com/nrwl/angular-template) with the demo shop/API removed.
-Blank on purpose: one application shell (`portal`), one shared UI library, design tokens and
-architecture rules ready for the first domain.
+One application shell (`portal`), one shared UI library, design tokens, architecture rules
+and the first domain: ticketing (`libs/ticketing/`), the ESCO Ticketing page.
 
 ## Requirements
 

@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { DrawerService } from '@ras/shared/ui';
 import { TicketStore } from '@ras/ticketing/data-access';
 import { TicketDrawer } from './ticket-drawer/ticket-drawer';
@@ -13,17 +13,29 @@ export interface TicketDrawerData {
 export class TicketDrawerOpener {
   private readonly store = inject(TicketStore);
   private readonly drawer = inject(DrawerService);
+  private readonly doc = inject(DOCUMENT);
+  private current: object | null = null;
 
   open(id: string): void {
+    // Taken before drawer.open(), which closes the previous drawer synchronously.
+    const token = {};
+    this.current = token;
     this.store.open(id);
     const ref = this.drawer.open<TicketDrawer, TicketDrawerData>(TicketDrawer, {
       data: { id },
       ariaLabelledBy: 'drawer-title',
-      restoreFocus: `tr[data-ticket-id="${id}"]`,
+      restoreFocus: false, // the row may have left the table: see below
     });
-    // A drawer replaced by a newer open() must not clear the newer ticket.
+    // A drawer replaced by a newer open(), even on the same ticket, must not
+    // clear the newer one's state or pull focus out of it.
     ref.closed.subscribe(() => {
-      if (this.store.openId() === id) this.store.close();
+      if (this.current !== token) return;
+      this.current = null;
+      this.store.close();
+      const row = this.doc.querySelector<HTMLElement>(
+        `tr[data-ticket-id="${id}"]`,
+      );
+      (row ?? this.doc.getElementById('main'))?.focus();
     });
   }
 }

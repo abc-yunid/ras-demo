@@ -69,6 +69,23 @@ test('ESCO: counts, tile filter, search, reply and focus return', async ({
   await drawer.getByRole('button', { name: 'Send' }).click();
   await expect(drawer).toContainText('In progress');
 
+  // The toast is announced and drawn above the open drawer and its backdrop.
+  const toast = page.getByText(/Reply sent in the portal/);
+  await expect(toast).toBeVisible();
+  const hidden = await toast.evaluate(
+    (el) => el.closest('[aria-hidden="true"]') !== null,
+  );
+  expect(hidden).toBe(false);
+  const onTop = await toast.evaluate((el) => {
+    const region = el.parentElement as HTMLElement;
+    region.style.pointerEvents = el.style.pointerEvents = 'auto';
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + 8, r.top + r.height / 2);
+    region.style.pointerEvents = el.style.pointerEvents = '';
+    return el.contains(hit);
+  });
+  expect(onTop).toBe(true);
+
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
   await expect(page.getByRole('row', { name: /^RA-10482,/ })).toBeFocused();

@@ -2,7 +2,7 @@ import { Component, input, output } from '@angular/core';
 import { Select } from '@ras/shared/ui';
 import { GROUPS, PEOPLE } from '@ras/ticketing/domain';
 
-/** Unassigned, people and groups in a compact select that keeps its clicks out of the row. */
+/** Unassigned, people and groups in a compact select that keeps its clicks and Enter out of the row; Escape still reaches the drawer. */
 @Component({
   selector: 'ras-assignee-select',
   imports: [Select],
@@ -15,7 +15,7 @@ import { GROUPS, PEOPLE } from '@ras/ticketing/domain';
       [attr.id]="selectId()"
       (change)="pick($event)"
       (click)="$event.stopPropagation()"
-      (keydown)="$event.stopPropagation()"
+      (keydown.enter)="$event.stopPropagation()"
     >
       <option value="" [selected]="value() === ''">Unassigned</option>
       <optgroup label="People">

@@ -278,7 +278,10 @@ const ref = drawer.open(TicketDrawer, {
   ariaLabelledBy: 'drawer-title',
   restoreFocus: `tr[data-ticket-id="${id}"]`,
 });
-ref.closed.subscribe(() => store.close());
+// A newer open() replaces this drawer: only the current one clears state.
+ref.closed.subscribe(() => {
+  if (current === ref) store.close();
+});
 ```
 
 - **Motion:** slides in and out over 200ms (`DRAWER_SLIDE_MS`); the backdrop fades over the
@@ -289,8 +292,10 @@ ref.closed.subscribe(() => store.close());
 - **Accessibility:** CDK gives the focus trap, `role="dialog"`, `aria-modal` and focus return
   (to the opener, or to the `restoreFocus` selector). The first tabbable element (the ×
   button, `aria-label="Close"`) receives focus.
-- The app imports `@angular/cdk/overlay-prebuilt.css` into the `components` layer, so the
-  Tailwind utilities above win.
+- CDK injects its overlay CSS unlayered at runtime, so importing
+  `@angular/cdk/overlay-prebuilt.css` into a layer does not make utilities win. A utility that
+  must override CDK needs Tailwind's `!` modifier, as the backdrop's `duration-200!` and
+  `motion-reduce:transition-none!` do.
 
 ---
 
@@ -344,8 +349,10 @@ ref.closed.subscribe(() => store.close());
 
 **Dense variant (application screens, SW-5):**
 
-- `text-sm` cells, sticky header `bg-gray-50 text-xs font-semibold uppercase text-ink-muted`,
+- `text-sm` cells, header `bg-gray-50 text-xs font-semibold uppercase text-ink-muted`,
   `gray-300` row rules, wrapper `overflow-auto rounded-sm border border-gray-300 bg-white`.
+  The header row is `sticky`, but the wrapper is its scroll container, so it pins only when
+  the wrapper has a bounded height; the ticket table leaves it unbounded, as the prototype does.
 - Screen-reader caption (`sr-only`). Each sortable `th` holds a button with ` ↑`/` ↓` and
   `aria-sort`.
 - Rows that open a detail are `tabindex="0"` with an `aria-label`, open on click and Enter,
@@ -492,6 +499,8 @@ inject(ToastService).show('Update: RA-10479 needs your reply.', 'attention');
 shadow-overlay`, 6px left border `brand-cyan` (`attention` tone: `attention`).
 - **Accessibility:** the outlet is an `aria-live="polite"` region that exists before any toast,
   so each one is announced. Place one outlet per page.
+- **Over dialogs:** the region moves itself to `<body>` as a `popover="manual"`, so CDK Dialog
+  does not `aria-hide` it, and re-shows after each dialog opens so it stacks above the drawer.
 
 ---
 

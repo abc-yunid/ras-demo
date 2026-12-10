@@ -261,7 +261,7 @@ Target: **WCAG 2.1 AA**.
 ### Other rules
 
 - Put a skip link first in the DOM. The portal shell has one, targeting `#main`.
-- Use landmarks: `header`, `nav[aria-label]`, `main#main` and `footer`.
+- Use landmarks: `header`, `nav[aria-label]` and `main#main`; add `footer` when the page has one (the ticketing shell has none).
 - Touch targets are at least 44px. The system default is larger: buttons are 50px and
   pagination 75px.
 - Disabled controls use `opacity-50` with `cursor-not-allowed`. Prefer explaining why

@@ -2,7 +2,7 @@ import { Component, input, output } from '@angular/core';
 import { Select } from '@ras/shared/ui';
 import { PRIORITIES, Priority } from '@ras/ticketing/domain';
 
-/** The four priorities in a compact select that keeps its clicks out of the row. */
+/** The four priorities in a compact select that keeps its clicks and Enter out of the row; Escape still reaches the drawer. */
 @Component({
   selector: 'ras-priority-select',
   imports: [Select],
@@ -14,7 +14,7 @@ import { PRIORITIES, Priority } from '@ras/ticketing/domain';
       [attr.id]="selectId()"
       (change)="pick($event)"
       (click)="$event.stopPropagation()"
-      (keydown)="$event.stopPropagation()"
+      (keydown.enter)="$event.stopPropagation()"
     >
       @for (p of priorities; track p) {
         <option [value]="p" [selected]="p === value()">{{ p }}</option>

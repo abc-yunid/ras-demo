@@ -122,6 +122,19 @@ describe('TicketTable', () => {
     return { fixture, el, row, header, host: fixture.componentInstance };
   }
 
+  it('keeps a row, and the focus inside it, when its ticket is replaced', () => {
+    const { fixture, row, host } = setup(COMPANY);
+    const before = row('RA-10461');
+    const flag = before.querySelector('button') as HTMLButtonElement;
+    flag.focus();
+    host.rows.update((rs) =>
+      rs.map((t) => (t.id === 'RA-10461' ? { ...t, flagged: true } : t)),
+    );
+    fixture.detectChanges();
+    expect(row('RA-10461')).toBe(before);
+    expect(document.activeElement).toBe(flag);
+  });
+
   it('has a screen-reader caption and the ESCO headers', () => {
     const { el } = setup();
     const caption = el.querySelector('caption') as HTMLElement;

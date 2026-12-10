@@ -127,6 +127,40 @@ describe('TicketDrawer', () => {
       expect(panel().textContent).toContain('Target age for Urgent: 1 day');
     });
 
+    it('Escape from the Priority or Assigned to select closes the drawer', async () => {
+      for (const sel of ['#d-prio', '#d-assign']) {
+        const { panel } = await setup('company', 'RA-10461');
+        const drawer = TestBed.inject(DrawerService);
+        const select = panel().querySelector(sel) as HTMLSelectElement;
+        select.focus();
+        select.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+        expect(drawer.isOpen()).toBe(false);
+        drawer.close();
+        TestBed.resetTestingModule();
+        document.body.innerHTML = '';
+      }
+    });
+
+    it('clears the reason after a change, so the next change has none', async () => {
+      const { panel, flush, ticket } = await setup('company', 'RA-10461');
+      const reason = panel().querySelector('#d-reason') as HTMLInputElement;
+      const select = panel().querySelector('#d-prio') as HTMLSelectElement;
+      reason.value = 'affects 40 accounts';
+      reason.dispatchEvent(new Event('input'));
+      select.value = 'High';
+      select.dispatchEvent(new Event('change'));
+      await flush();
+      expect(reason.value).toBe('');
+      select.value = 'Medium';
+      select.dispatchEvent(new Event('change'));
+      await flush();
+      const last = ticket()?.messages.at(-1)?.text ?? '';
+      expect(last).toContain('Priority changed from High to Medium');
+      expect(last).not.toContain('· Reason:');
+    });
+
     it('the Assigned to select assigns', async () => {
       const { panel, flush, ticket } = await setup('company', 'RA-10485');
       const select = panel().querySelector('#d-assign') as HTMLSelectElement;
