@@ -62,24 +62,41 @@ export class Button implements AfterViewChecked {
   }
 
   /**
+   * The consumer's own tabindex, static or `[tabindex]`. Taken as an input so
+   * a disabled link is re-enabled at the value bound now, not one read back
+   * from the DOM before it was parked. `undefined` when the host has none.
+   */
+  readonly tabindex = input<string | number | null | undefined>(undefined);
+
+  /**
    * Runs after every template and host binding on the host has been written,
-   * so a consumer's own `[tabindex]` is never overwritten while enabled and is
-   * restored when a disabled link is re-enabled.
+   * so a consumer's own tabindex is never overwritten while enabled and is
+   * restored when a disabled link is re-enabled. `[attr.tabindex]` bypasses
+   * the input: on a link that toggles `aria-disabled`, bind `[tabindex]`.
    */
   ngAfterViewChecked(): void {
-    if (this.el.tagName !== 'A') return;
+    const link = this.el.tagName === 'A';
     const current = this.el.getAttribute('tabindex');
-    if (this.ariaDisabled()) {
+    if (link && this.ariaDisabled()) {
       if (current === '-1') return;
       this.parkedTabIndex = current;
       this.el.setAttribute('tabindex', '-1');
+      return;
+    }
+    const own = this.tabindex();
+    if (own !== undefined) {
+      this.parkedTabIndex = undefined;
+      this.writeTabIndex(own === null ? null : String(own));
     } else if (this.parkedTabIndex !== undefined) {
-      if (current === '-1') {
-        if (this.parkedTabIndex === null) this.el.removeAttribute('tabindex');
-        else this.el.setAttribute('tabindex', this.parkedTabIndex);
-      }
+      if (current === '-1') this.writeTabIndex(this.parkedTabIndex);
       this.parkedTabIndex = undefined;
     }
+  }
+
+  private writeTabIndex(value: string | null): void {
+    if (this.el.getAttribute('tabindex') === value) return;
+    if (value === null) this.el.removeAttribute('tabindex');
+    else this.el.setAttribute('tabindex', value);
   }
 
   // A bare `rasButton` attribute arrives as '' — treated as primary.

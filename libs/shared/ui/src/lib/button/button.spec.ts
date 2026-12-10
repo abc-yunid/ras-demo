@@ -29,6 +29,17 @@ import { Button } from './button';
       [attr.aria-disabled]="disabled()"
       >X</a
     >
+    <a
+      rasButton
+      id="rovein"
+      href="#x"
+      [tabindex]="roving()"
+      [attr.aria-disabled]="disabled()"
+      >X</a
+    >
+    <button rasButton id="rovebtn" type="button" [tabindex]="roving()">
+      Tab
+    </button>
     <button
       rasButton
       id="offbtn"
@@ -130,6 +141,29 @@ describe('Button', () => {
       fixture.componentInstance.disabled.set(false);
       fixture.detectChanges();
       expect(q('rovelink').getAttribute('tabindex')).toBe('0');
+    });
+
+    it('re-enables a link at the tabindex bound while it was disabled', () => {
+      const q = render();
+      fixture.componentInstance.roving.set(0);
+      fixture.detectChanges();
+      expect(q('rovein').getAttribute('tabindex')).toBe('-1');
+      fixture.componentInstance.roving.set(-1);
+      fixture.detectChanges();
+      fixture.componentInstance.disabled.set(false);
+      fixture.detectChanges();
+      expect(q('rovein').getAttribute('tabindex')).toBe('-1');
+      fixture.componentInstance.roving.set(0);
+      fixture.detectChanges();
+      expect(q('rovein').getAttribute('tabindex')).toBe('0');
+    });
+
+    it('writes a bound [tabindex] through on a button', () => {
+      const q = render();
+      expect(q('rovebtn').getAttribute('tabindex')).toBe('-1');
+      fixture.componentInstance.roving.set(0);
+      fixture.detectChanges();
+      expect(q('rovebtn').getAttribute('tabindex')).toBe('0');
     });
 
     it("keeps an enabled link's own tabindex", () => {
