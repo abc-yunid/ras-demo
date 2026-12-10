@@ -105,11 +105,15 @@ dependency or build boundary. Keep tests next to the code (`*.spec.ts`).
 
 ### Projects today
 
-| Project      | Path              | Tags                       | Import path      |
-| ------------ | ----------------- | -------------------------- | ---------------- |
-| `portal`     | `apps/portal`     | `scope:portal`, `type:app` | (app)            |
-| `portal-e2e` | `apps/portal-e2e` | `scope:portal`, `type:e2e` | (e2e)            |
-| `shared-ui`  | `libs/shared/ui`  | `scope:shared`, `type:ui`  | `@ras/shared/ui` |
+| Project                 | Path                         | Tags                                  | Import path                  |
+| ----------------------- | ---------------------------- | ------------------------------------- | ---------------------------- |
+| `portal`                | `apps/portal`                | `scope:portal`, `type:app`            | (app)                        |
+| `portal-e2e`            | `apps/portal-e2e`            | `scope:portal`, `type:e2e`            | (e2e)                        |
+| `shared-ui`             | `libs/shared/ui`             | `scope:shared`, `type:ui`             | `@ras/shared/ui`             |
+| `ticketing-domain`      | `libs/ticketing/domain`      | `scope:ticketing`, `type:domain`      | `@ras/ticketing/domain`      |
+| `ticketing-data-access` | `libs/ticketing/data-access` | `scope:ticketing`, `type:data-access` | `@ras/ticketing/data-access` |
+| `ticketing-ui`          | `libs/ticketing/ui`          | `scope:ticketing`, `type:ui`          | `@ras/ticketing/ui`          |
+| `ticketing-feature`     | `libs/ticketing/feature`     | `scope:ticketing`, `type:feature`     | `@ras/ticketing/feature`     |
 
 ### Tags and dependency policy (enforced by `@nx/enforce-module-boundaries`)
 

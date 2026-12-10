@@ -14,7 +14,13 @@
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "paths": {
-      "@ras/shared/ui": ["./libs/shared/ui/src/index.ts"]
+      "@ras/shared/ui": ["./libs/shared/ui/src/index.ts"],
+      "@ras/ticketing/domain": ["./libs/ticketing/domain/src/index.ts"],
+      "@ras/ticketing/data-access": [
+        "./libs/ticketing/data-access/src/index.ts"
+      ],
+      "@ras/ticketing/ui": ["./libs/ticketing/ui/src/index.ts"],
+      "@ras/ticketing/feature": ["./libs/ticketing/feature/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

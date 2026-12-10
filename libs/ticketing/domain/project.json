@@ -1,0 +1,9 @@
+{
+  "name": "ticketing-domain",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/ticketing/domain/src",
+  "projectType": "library",
+  "tags": ["scope:ticketing", "type:domain"],
+  "// targets": "to see all targets run: nx show project ticketing-domain --web",
+  "targets": {}
+}

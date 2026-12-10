@@ -1,0 +1,10 @@
+{
+  "name": "ticketing-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/ticketing/ui/src",
+  "prefix": "ras",
+  "projectType": "library",
+  "tags": ["scope:ticketing", "type:ui"],
+  "// targets": "to see all targets run: nx show project ticketing-ui --web",
+  "targets": {}
+}

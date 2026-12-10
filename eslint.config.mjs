@@ -35,11 +35,15 @@ export default [
               sourceTag: 'scope:platform',
               onlyDependOnLibsWithTags: ['scope:platform', 'scope:shared'],
             },
-            // New domain (e.g. scope:customers): copy this block.
-            // {
-            //   sourceTag: 'scope:customers',
-            //   onlyDependOnLibsWithTags: ['scope:customers', 'scope:shared', 'scope:platform'],
-            // },
+            // New domain (e.g. scope:customers): copy this block with its own scope tag.
+            {
+              sourceTag: 'scope:ticketing',
+              onlyDependOnLibsWithTags: [
+                'scope:ticketing',
+                'scope:shared',
+                'scope:platform',
+              ],
+            },
 
             // ── type: layering inside and across scopes ─────────────────
             {
