@@ -1,4 +1,12 @@
-import { computed, Directive, input } from '@angular/core';
+import {
+  AfterViewChecked,
+  computed,
+  DestroyRef,
+  Directive,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'link';
 
@@ -13,7 +21,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
     'disabled:border-gray-200 disabled:bg-gray-200 disabled:text-gray-600',
   secondary:
     'min-h-12.5 rounded-pill border-2 border-primary bg-white px-6.25 py-2.5 text-base text-primary no-underline ' +
-    'hover:bg-gray-50 hover:no-underline active:border-primary-dark active:text-primary-dark ' +
+    'hover:bg-gray-50 hover:text-primary-dark hover:no-underline active:border-primary-dark active:text-primary-dark ' +
     'disabled:border-gray-600 disabled:text-gray-600',
   link: 'bg-transparent p-0 text-base text-primary underline hover:text-primary-dark disabled:text-gray-600',
 };
@@ -21,12 +29,59 @@ const VARIANTS: Record<ButtonVariant, string> = {
 /**
  * Pill button from the design system. Apply to a native `<button>` or `<a>` so
  * keyboard, form and link semantics stay native. See docs/COMPONENTS.md → Button.
+ *
+ * `aria-disabled="true"` (static, `[attr.aria-disabled]` or `[aria-disabled]`)
+ * disables the host for every input: a link leaves the tab order, and a click,
+ * including the one Enter fires, is cancelled before any other listener sees it.
  */
 @Directive({
   selector: 'button[rasButton], a[rasButton]',
   host: { '[class]': 'classes()' },
 })
-export class Button {
+export class Button implements AfterViewChecked {
+  private readonly el =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** The link's own tabindex while it is parked at -1; undefined when not parked. */
+  private parkedTabIndex: string | null | undefined;
+
+  constructor() {
+    // Capture phase on the host runs before RouterLink and template (click)s.
+    const guard = (event: Event) => {
+      if (!this.ariaDisabled()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    this.el.addEventListener('click', guard, { capture: true });
+    inject(DestroyRef).onDestroy(() =>
+      this.el.removeEventListener('click', guard, { capture: true }),
+    );
+  }
+
+  private ariaDisabled(): boolean {
+    return this.el.getAttribute('aria-disabled') === 'true';
+  }
+
+  /**
+   * Runs after every template and host binding on the host has been written,
+   * so a consumer's own `[tabindex]` is never overwritten while enabled and is
+   * restored when a disabled link is re-enabled.
+   */
+  ngAfterViewChecked(): void {
+    if (this.el.tagName !== 'A') return;
+    const current = this.el.getAttribute('tabindex');
+    if (this.ariaDisabled()) {
+      if (current === '-1') return;
+      this.parkedTabIndex = current;
+      this.el.setAttribute('tabindex', '-1');
+    } else if (this.parkedTabIndex !== undefined) {
+      if (current === '-1') {
+        if (this.parkedTabIndex === null) this.el.removeAttribute('tabindex');
+        else this.el.setAttribute('tabindex', this.parkedTabIndex);
+      }
+      this.parkedTabIndex = undefined;
+    }
+  }
+
   // A bare `rasButton` attribute arrives as '' — treated as primary.
   readonly variant = input<ButtonVariant | ''>('primary', {
     alias: 'rasButton',

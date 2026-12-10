@@ -116,7 +116,8 @@ Loaded weights: Lexend 400/600/800, Open Sans 400/600/700/800 (`apps/portal/src/
 ### Type scale
 
 Sizes in px, written as size/line-height. The default Tailwind `text-base`/`text-sm`/`text-xs`
-(16/14/12) already match the source and are kept.
+sizes (16/14/12) match the source and are kept; `theme.css` overrides the `text-sm`/`text-xs`
+line-heights to the source's 21/18.
 
 | Role                                 | Utility                              | Mobile   | ≥ `md` (768) | Weight                                           |
 | ------------------------------------ | ------------------------------------ | -------- | ------------ | ------------------------------------------------ |
@@ -158,13 +159,13 @@ Rules:
 
 The Tailwind defaults are replaced. Mobile-first, `min-width`:
 
-| Token | px      | Notes                                                    |
-| ----- | ------- | -------------------------------------------------------- |
-| `sm`  | 440     | Small phone → large phone                                |
-| `md`  | **768** | **Primary breakpoint**: most layout switches happen here |
-| `lg`  | 1024    | Hero/display type, wider nav                             |
-| `xl`  | 1100    | 3-column card grid                                       |
-| `2xl` | 1400    | Content max-width reached                                |
+| Token | px      | Notes                                                                       |
+| ----- | ------- | --------------------------------------------------------------------------- |
+| `sm`  | 440     | Small phone → large phone                                                   |
+| `md`  | **768** | **Primary breakpoint**: most layout switches happen here; hero/display type |
+| `lg`  | 1024    | Wider nav                                                                   |
+| `xl`  | 1100    | 3-column card grid                                                          |
+| `2xl` | 1400    | Content max-width reached                                                   |
 
 ### Radius
 
@@ -226,7 +227,9 @@ Target: **WCAG 2.1 AA**.
 | white on `purple`                 | 6.60     | ✅                                                         |
 | `ink` on `warning-bg`             | 12.15    | ✅                                                         |
 | `accent-light-blue` on `gray-900` | 8.06     | ✅                                                         |
+| `primary-dark` on `gray-50`       | 6.61     | ✅ secondary button label on hover                         |
 | `primary` on `canvas`             | 3.67     | ⚠️ large text / UI only                                    |
+| `primary` on `gray-50`            | 4.31     | ❌ fails AA for body-size text; use `primary-dark`         |
 | `brand-cyan` on white             | 3.14     | ⚠️ decoration and icons only                               |
 | `error` on `error-bg`             | 4.13     | ⚠️ do not use for text                                     |
 | `gray-300` on white               | 1.53     | ❌ decorative borders only                                 |

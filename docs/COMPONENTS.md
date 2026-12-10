@@ -75,13 +75,13 @@ Planned additions, on demand: `size="sm"` (tertiary/quaternary in the CS matrix)
 high-emphasis variant (60px, Lexend 18 / 800, full width up to 440px), and an icon-only circle
 (40px+, requires `aria-label`).
 
-| State    | Treatment                                                                                                           |
-| -------- | ------------------------------------------------------------------------------------------------------------------- |
-| Hover    | primary → `primary-dark` fill; secondary → `gray-50` fill                                                           |
-| Focus    | global `:focus-visible` ring (`primary-dark` + white halo)                                                          |
-| Pressed  | `primary-dark`                                                                                                      |
-| Disabled | `disabled:` gray fill/text and `opacity-50`. On `<a>` use `aria-disabled="true"`, which also removes pointer events |
-| Loading  | Planned: label swaps for a spinner, `aria-busy="true"`, keeps its width                                             |
+| State    | Treatment                                                                                                                                                                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover    | primary → `primary-dark` fill; secondary → `gray-50` fill, `primary-dark` label                                                                                                                                                                                            |
+| Focus    | global `:focus-visible` ring (`primary-dark` + white halo)                                                                                                                                                                                                                 |
+| Pressed  | `primary-dark`                                                                                                                                                                                                                                                             |
+| Disabled | `disabled:` gray fill/text and `opacity-50`. On `<a>` use `aria-disabled="true"` (static or `[attr.aria-disabled]`): the directive drops the link from the tab order (`tabindex="-1"`) and cancels every click, Enter included, before `routerLink` or a `(click)` sees it |
+| Loading  | Planned: label swaps for a spinner, `aria-busy="true"`, keeps its width                                                                                                                                                                                                    |
 
 **Accessibility:**
 

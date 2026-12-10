@@ -21,6 +21,8 @@
   --text-h4--line-height: 1.6875rem;
   --text-body-lg: 1.125rem; /* 18px */
   --text-body-lg--line-height: 1.6875rem;
+  --text-sm--line-height: 1.3125rem; /* 14/21, not Tailwind's 14/20 */
+  --text-xs--line-height: 1.125rem; /* 12/18, not Tailwind's 12/16 */
 
   /* ── Colour ─────────────────────────────────────────────── */
   --color-*: initial;
