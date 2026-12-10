@@ -1,0 +1,8 @@
+# Native/postinstall builds this workspace trusts (pnpm blocks all others).
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+  nx: true

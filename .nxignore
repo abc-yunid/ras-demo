@@ -1,0 +1,2 @@
+# CLAUDE.md is a symlink to AGENTS.md; prettier (via nx format) errors on explicit symlinks.
+CLAUDE.md
