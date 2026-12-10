@@ -9,3 +9,5 @@ export * from './lib/form/input';
 export * from './lib/form/select';
 export * from './lib/form/form-field';
 export * from './lib/form/radio-tile';
+export * from './lib/toast/toast-service';
+export * from './lib/toast/toast-outlet';
