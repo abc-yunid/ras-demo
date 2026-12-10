@@ -38,6 +38,9 @@ export interface Ticket {
   messages: Message[];
 }
 
+/** The drawer composer: a reply, or a Company-only internal note. */
+export type ReplyMode = 'reply' | 'note';
+
 export type View = 'mine' | 'action' | 'new' | 'queue' | 'flagged' | 'aging';
 export type Filter =
   | 'all'

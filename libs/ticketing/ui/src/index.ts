@@ -5,3 +5,7 @@ export * from './lib/flag-toggle/flag-toggle';
 export * from './lib/priority-select/priority-select';
 export * from './lib/assignee-select/assignee-select';
 export * from './lib/ticket-table/ticket-table';
+export * from './lib/aging-buckets/aging-buckets';
+export * from './lib/ticket-thread/ticket-thread';
+export * from './lib/ticket-facts/ticket-facts';
+export * from './lib/reply-composer/reply-composer';

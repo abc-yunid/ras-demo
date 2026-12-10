@@ -16,6 +16,7 @@ import {
   nextSort,
   OpcoFilter,
   Priority,
+  ReplyMode,
   Role,
   Sort,
   SortKey,
@@ -33,8 +34,6 @@ export interface Notice {
   text: string;
   tone?: 'attention';
 }
-
-export type ReplyMode = 'reply' | 'note';
 
 export interface SendInput {
   text: string;
