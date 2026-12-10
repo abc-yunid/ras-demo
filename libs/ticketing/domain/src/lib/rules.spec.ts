@@ -1,0 +1,124 @@
+import { DAY_MS } from './model';
+import {
+  ageDays,
+  ageLabel,
+  assigneeLabel,
+  bucketOf,
+  handledBy,
+  isNearTarget,
+  isOpen,
+  isOverdue,
+  lastUpdate,
+  maskAccount,
+  needsEsco,
+} from './rules';
+import { daysAgo, HOUR_MS, makeTicket, NOW } from './testing';
+
+describe('status rules', () => {
+  it('isOpen is false only for Resolved and Closed', () => {
+    expect(isOpen(makeTicket({ status: 'New' }))).toBe(true);
+    expect(isOpen(makeTicket({ status: 'In progress' }))).toBe(true);
+    expect(isOpen(makeTicket({ status: 'Awaiting ESCO' }))).toBe(true);
+    expect(isOpen(makeTicket({ status: 'Resolved' }))).toBe(false);
+    expect(isOpen(makeTicket({ status: 'Closed' }))).toBe(false);
+  });
+
+  it('needsEsco is true only for Awaiting ESCO', () => {
+    expect(needsEsco(makeTicket({ status: 'Awaiting ESCO' }))).toBe(true);
+    expect(needsEsco(makeTicket({ status: 'In progress' }))).toBe(false);
+  });
+});
+
+describe('age', () => {
+  it('ageDays is fractional days since created', () => {
+    expect(ageDays(makeTicket({ created: NOW - 36 * HOUR_MS }), NOW)).toBe(1.5);
+  });
+
+  it.each([
+    [5 * HOUR_MS, '5h'],
+    [0.01 * HOUR_MS, '1h'],
+    [23.4 * HOUR_MS, '23h'],
+    [DAY_MS, '1d'],
+    [4.9 * DAY_MS, '4d'],
+  ])('ageLabel at %dms is %s', (age, label) => {
+    expect(ageLabel(makeTicket({ created: NOW - age }), NOW)).toBe(label);
+  });
+});
+
+describe('targets', () => {
+  it('isOverdue is strictly past the coPrio target', () => {
+    expect(
+      isOverdue(makeTicket({ coPrio: 'High', created: daysAgo(3) }), NOW),
+    ).toBe(false);
+    expect(
+      isOverdue(makeTicket({ coPrio: 'High', created: daysAgo(3) - 1 }), NOW),
+    ).toBe(true);
+    expect(
+      isOverdue(
+        makeTicket({ coPrio: 'Low', status: 'Resolved', created: daysAgo(30) }),
+        NOW,
+      ),
+    ).toBe(false);
+  });
+
+  it('isNearTarget is past 70% of the target and not overdue', () => {
+    const at = (d: number) =>
+      makeTicket({ coPrio: 'Medium', created: NOW - d });
+    // 0.7 × 7 days is 4.8999… in floating point, as in the prototype.
+    expect(isNearTarget(at(4.89 * DAY_MS), NOW)).toBe(false);
+    expect(isNearTarget(at(4.9 * DAY_MS + 1), NOW)).toBe(true);
+    expect(isNearTarget(at(7 * DAY_MS + 1), NOW)).toBe(false); // overdue
+    expect(
+      isNearTarget(
+        makeTicket({ coPrio: 'Medium', status: 'Closed', created: daysAgo(6) }),
+        NOW,
+      ),
+    ).toBe(false);
+  });
+
+  it.each([
+    [2.99, 1],
+    [3, 2],
+    [7.99, 2],
+    [8, 3],
+    [14.99, 3],
+    [15, 4],
+  ])('bucketOf at %d days is %d', (d, b) => {
+    expect(bucketOf(makeTicket({ created: daysAgo(d) }), NOW)).toBe(b);
+  });
+});
+
+describe('display helpers', () => {
+  it('maskAccount', () => {
+    expect(maskAccount(makeTicket({ acct: '' }), false)).toBe('—');
+    expect(maskAccount(makeTicket({ acct: '' }), true)).toBe('—');
+    expect(maskAccount(makeTicket({ acct: '29018834500012' }), true)).toBe(
+      '29018834500012',
+    );
+    expect(maskAccount(makeTicket({ acct: '29018834500012' }), false)).toBe(
+      '•••• 0012',
+    );
+  });
+
+  it('assigneeLabel', () => {
+    expect(assigneeLabel('')).toBe('Unassigned');
+    expect(assigneeLabel('person:Priya Natarajan')).toBe('Priya Natarajan');
+    expect(assigneeLabel('group:EDI Support')).toBe('EDI Support');
+  });
+
+  it('handledBy', () => {
+    expect(handledBy(makeTicket({ assignee: 'group:EDI Support' }))).toBe(
+      'EDI Support',
+    );
+    expect(handledBy(makeTicket({ assignee: 'person:Marcus Bell' }))).toBe(
+      'Retail Choice team',
+    );
+    expect(handledBy(makeTicket({ assignee: '' }))).toBe('Awaiting assignment');
+  });
+
+  it('lastUpdate is the last message time', () => {
+    const t = makeTicket();
+    const later = { ...t.messages[0], at: NOW };
+    expect(lastUpdate({ ...t, messages: [...t.messages, later] })).toBe(NOW);
+  });
+});
