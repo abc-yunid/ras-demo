@@ -1,6 +1,7 @@
 /* Tailwind v4 entry. Sources are explicit so docs/ and references/ are never scanned. */
 @import 'tailwindcss' source(none);
-@import '@angular/cdk/overlay-prebuilt.css';
+/* In the components layer so Tailwind utilities (backdrop duration, motion-reduce) win over CDK's defaults. */
+@import '@angular/cdk/overlay-prebuilt.css' layer(components);
 @import '../../../libs/shared/ui/src/styles/theme.css';
 
 @source './';

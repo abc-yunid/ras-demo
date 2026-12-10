@@ -86,7 +86,11 @@ export class DrawerService {
     });
     // Next frame: drop the off-screen class so the transform transitions in.
     const win = this.doc.defaultView;
-    const reveal = () => ref.overlayRef.removePanelClass(OFFSCREEN);
+    // A close() or a newer open() before that frame keeps this one off-screen.
+    const reveal = () => {
+      if (this.ref === ref && !this.closing)
+        ref.overlayRef.removePanelClass(OFFSCREEN);
+    };
     if (win?.requestAnimationFrame) win.requestAnimationFrame(reveal);
     else reveal();
     return ref;

@@ -111,7 +111,7 @@ describe('DrawerService', () => {
     animated();
     const { service, row } = await setup();
     const ref = await open(service);
-    document.body.dispatchEvent(
+    (document.activeElement as HTMLElement).dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
     expect(service.isOpen()).toBe(false);
@@ -124,6 +124,20 @@ describe('DrawerService', () => {
     expect(panel()).toBeNull();
     await vi.advanceTimersByTimeAsync(50);
     expect(document.activeElement).toBe(row);
+  });
+
+  it('stays off-screen when closed before the reveal frame', async () => {
+    animated();
+    const { service } = await setup();
+    const ref = service.open(DrawerContent, {
+      data: { title: 'A' },
+      ariaLabelledBy: 'drawer-title',
+    });
+    service.close();
+    await vi.advanceTimersByTimeAsync(16);
+    expect(ref.overlayRef.overlayElement.classList).toContain(
+      'translate-x-full',
+    );
   });
 
   it('animates the backdrop-click close the same way', async () => {
