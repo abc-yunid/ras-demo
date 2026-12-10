@@ -219,7 +219,10 @@ For any UI task, ALWAYS read [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) an
 
 - **`references/` is local-only** (RFP/proposal material, ignored by git). Read it for domain
   context when asked. **Never commit it, quote it into code, or copy it into docs.** The repo
-  is public.
+  is public. The RFP and proposal PDFs are never quoted. One exception: the ticketing
+  prototype (`references/RAMP-Ph2_ESCO_Ticketing_Prototype.html`) is allowed as design input
+  for SW-5. Its sample data, UI copy and logo may be reproduced in code; the file itself is
+  still never committed.
 - Run the quality gates above before reporting a task complete, and paste the output.
 - Use generators with `--dry-run` first. Inspect `nx graph` after adding or removing projects.
 - Keep dependencies lean. Every new runtime dependency needs a reason (and an ADR if it shapes
