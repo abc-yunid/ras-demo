@@ -1,0 +1,7 @@
+# Local-only material — never commit
+/references/
+/nx-angular-enterprise-guide.md
+
+# OS
+.DS_Store
+Thumbs.db
