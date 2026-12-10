@@ -4,3 +4,8 @@ export * from './lib/chip/chip';
 export * from './lib/stat-tile/stat-tile';
 export * from './lib/segmented-control/segmented-control';
 export * from './lib/progress-steps/progress-steps';
+export * from './lib/form/control-classes';
+export * from './lib/form/input';
+export * from './lib/form/select';
+export * from './lib/form/form-field';
+export * from './lib/form/radio-tile';
