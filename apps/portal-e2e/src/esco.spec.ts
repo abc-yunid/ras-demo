@@ -93,3 +93,26 @@ test('ESCO: counts, tile filter, search, reply and focus return', async ({
     page.getByRole('row', { name: /^RA-10482,/ }),
   ).toHaveAccessibleName(/In progress$/);
 });
+
+test('ESCO: a control focused during the drawer slide-out keeps focus', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('row', { name: /^RA-10482,/ }).click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Search tickets' });
+  // Escape starts the 200ms slide-out; the search box takes focus inside it,
+  // in the same task so no actionability wait can outlast the slide.
+  await page.evaluate(() => {
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    document.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  });
+  await expect(drawer).toBeHidden();
+  await page.waitForTimeout(300);
+  await expect(search).toBeFocused();
+  await page.keyboard.type('RA-10479');
+  await expect(search).toHaveValue('RA-10479');
+});

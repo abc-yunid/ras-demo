@@ -7,6 +7,17 @@ import { TicketDrawerOpener } from './open-ticket';
 import { TicketDrawer } from './ticket-drawer/ticket-drawer';
 
 describe('TicketDrawerOpener', () => {
+  const panels: HTMLElement[] = [];
+  function fakeRef(closed: Subject<unknown>) {
+    const overlayElement = document.createElement('div');
+    panels.push(overlayElement);
+    return {
+      closed,
+      overlayRef: { overlayElement },
+    } as unknown as DialogRef<unknown, never>;
+  }
+  afterEach(() => (panels.length = 0));
+
   function setup() {
     TestBed.configureTestingModule({
       providers: [
@@ -22,7 +33,7 @@ describe('TicketDrawerOpener', () => {
       .mockImplementation(() => {
         const closed = new Subject<unknown>();
         closes.push(closed);
-        return { closed } as unknown as DialogRef<unknown, never>;
+        return fakeRef(closed);
       });
     return {
       opener: TestBed.inject(TicketDrawerOpener),
@@ -75,7 +86,7 @@ describe('TicketDrawerOpener', () => {
         closes.at(-1)?.next(undefined);
         const closed = new Subject<unknown>();
         closes.push(closed);
-        return { closed } as unknown as DialogRef<unknown, never>;
+        return fakeRef(closed);
       });
       document.body.innerHTML = `<main id="main" tabindex="-1"></main>
         <button id="inside">in the newer drawer</button>`;
@@ -108,6 +119,34 @@ describe('TicketDrawerOpener', () => {
       opener.open('RA-10479');
       closes[0].next(undefined);
       expect(document.activeElement?.id).toBe('main');
+    });
+
+    // DrawerService closes 200ms after the slide-out starts; a control the
+    // user clicked meanwhile keeps focus (CDK's own restoreFocus guard).
+    it('leaves focus on a control the user moved to during the slide-out', () => {
+      document.body.innerHTML = `<main id="main" tabindex="-1"></main>
+        <table><tr data-ticket-id="RA-10479" tabindex="0"><td>x</td></tr></table>
+        <input id="search" />`;
+      const { opener, closes } = setup();
+      opener.open('RA-10479');
+      (document.getElementById('search') as HTMLElement).focus();
+      closes[0].next(undefined);
+      expect(document.activeElement?.id).toBe('search');
+    });
+
+    it('returns to the row when focus is still inside the closing drawer', () => {
+      document.body.innerHTML = `<main id="main" tabindex="-1"></main>
+        <table><tr data-ticket-id="RA-10479" tabindex="0"><td>x</td></tr></table>`;
+      const { opener, closes } = setup();
+      opener.open('RA-10479');
+      const inside = document.createElement('button');
+      panels[0].appendChild(inside);
+      document.body.appendChild(panels[0]);
+      inside.focus();
+      closes[0].next(undefined);
+      expect(document.activeElement?.getAttribute('data-ticket-id')).toBe(
+        'RA-10479',
+      );
     });
 
     it('a replaced drawer closing moves no focus', () => {

@@ -32,6 +32,15 @@ export class TicketDrawerOpener {
       if (this.current !== token) return;
       this.current = null;
       this.store.close();
+      // CDK's restoreFocus guard: a control the user moved to during the
+      // 200ms slide-out keeps focus.
+      const active = this.doc.activeElement;
+      if (
+        active &&
+        active !== this.doc.body &&
+        !ref.overlayRef.overlayElement.contains(active)
+      )
+        return;
       const row = this.doc.querySelector<HTMLElement>(
         `tr[data-ticket-id="${id}"]`,
       );
