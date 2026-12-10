@@ -11,3 +11,4 @@ export * from './lib/form/form-field';
 export * from './lib/form/radio-tile';
 export * from './lib/toast/toast-service';
 export * from './lib/toast/toast-outlet';
+export * from './lib/drawer/drawer-service';
