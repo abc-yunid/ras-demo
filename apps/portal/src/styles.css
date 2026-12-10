@@ -1,0 +1,6 @@
+/* Tailwind v4 entry. Sources are explicit so docs/ and references/ are never scanned. */
+@import 'tailwindcss' source(none);
+@import '../../../libs/shared/ui/src/styles/theme.css';
+
+@source './';
+@source '../../../libs';

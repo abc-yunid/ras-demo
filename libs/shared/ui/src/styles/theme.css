@@ -1,0 +1,99 @@
+/*
+ * RAS design tokens (Tailwind v4 @theme). Source of truth: docs/DESIGN_SYSTEM.md.
+ * Values derived from the public Con Edison web UI; see that doc for provenance.
+ * The default Tailwind colour palette and breakpoints are wiped on purpose:
+ * only the tokens below exist, so `bg-red-500` etc. do not compile.
+ */
+@theme {
+  /* ── Typography ─────────────────────────────────────────── */
+  --font-sans: 'Open Sans', 'Segoe UI', Arial, Helvetica, sans-serif;
+  --font-display: Lexend, system-ui, 'Segoe UI', Arial, sans-serif;
+
+  --text-display: 2.875rem; /* 46px */
+  --text-display--line-height: 3.75rem;
+  --text-h1: 2.0625rem; /* 33px */
+  --text-h1--line-height: 2.6875rem;
+  --text-h2: 1.4375rem; /* 23px */
+  --text-h2--line-height: 1.875rem;
+  --text-h3: 1.25rem; /* 20px */
+  --text-h3--line-height: 1.875rem;
+  --text-h4: 1.125rem; /* 18px */
+  --text-h4--line-height: 1.6875rem;
+  --text-body-lg: 1.125rem; /* 18px */
+  --text-body-lg--line-height: 1.6875rem;
+
+  /* ── Colour ─────────────────────────────────────────────── */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-brand-cyan: #069bd7; /* accent rules/icons only — 3.14:1 on white, never text */
+  --color-primary: #0078cf; /* links, filled buttons, info */
+  --color-primary-dark: #005aa3; /* pressed, hover, focus ring */
+  --color-accent-light-blue: #78cdf0; /* selected link on dark bars */
+  --color-purple: #76489d;
+  --color-purple-dark: #4f2c6c;
+
+  --color-gray-50: #f8f8f8;
+  --color-gray-100: #f0f0f0;
+  --color-gray-200: #e6e6e6; /* page canvas */
+  --color-gray-300: #d1d1d1; /* decorative borders only */
+  --color-gray-600: #636363; /* secondary text, input underline */
+  --color-gray-900: #2a2a2a; /* body text, dark bars */
+
+  --color-success: #00882b;
+  --color-error: #d93927;
+  --color-error-bg: #fcf0ee;
+  --color-warning-bg: #fdee8a;
+  --color-warning-border: #e3d67c;
+  --color-info: #0078cf;
+
+  /* semantic aliases — prefer these in feature code */
+  --color-canvas: var(--color-gray-200);
+  --color-surface: var(--color-white);
+  --color-ink: var(--color-gray-900);
+  --color-ink-muted: var(--color-gray-600);
+
+  /* ── Layout ─────────────────────────────────────────────── */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 27.5rem; /* 440 */
+  --breakpoint-md: 48rem; /* 768 — the primary breakpoint */
+  --breakpoint-lg: 64rem; /* 1024 */
+  --breakpoint-xl: 68.75rem; /* 1100 */
+  --breakpoint-2xl: 87.5rem; /* 1400 */
+
+  --container-content: 87.5rem; /* 1400px page max-width */
+  --container-modal: 43.125rem; /* 690px */
+
+  --radius-sm: 0.25rem;
+  --radius-card: 0.5rem;
+  --radius-pill: 3.125rem;
+
+  --shadow-raised: 0 1px 5px 0 rgb(0 0 0 / 0.25);
+  --shadow-overlay: 0 2px 12px 0 rgb(0 0 0 / 0.25);
+  --shadow-focus: 0 0 12px -2px rgb(0 90 163 / 0.26);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-base text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-extrabold text-ink;
+  }
+
+  a {
+    @apply text-primary underline-offset-2 hover:underline;
+  }
+
+  /* One focus colour app-wide (primary-dark + white halo), keyboard only. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--color-white);
+  }
+}
