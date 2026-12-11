@@ -454,12 +454,12 @@ export class TicketStore {
         { ...next, status: 'Awaiting ESCO' },
         'Status changed to Awaiting ESCO.',
       );
-    this.replace(next);
-    return {
-      text: note
+    return this.commit(
+      next,
+      note
         ? 'Internal note added.'
         : `Reply sent in the portal${email ? ' and by email.' : '.'}`,
-    };
+    );
   }
 
   /* ── helpers ────────────────────────────────────────────── */

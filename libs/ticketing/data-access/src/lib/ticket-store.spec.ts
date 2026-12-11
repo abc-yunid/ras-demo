@@ -535,6 +535,27 @@ describe('TicketStore', () => {
       expect(t.assignee).toBe(GROUP);
     });
 
+    it('a reply marking an old resolved ticket Awaiting ESCO auto-escalates it', () => {
+      const store = setup();
+      store.enter('company', 'queue');
+      expect(
+        store.send('RA-10471', {
+          text: 'Reopening: need the meter number',
+          mode: 'reply',
+          alsoEmail: false,
+          markAwaiting: true,
+        }),
+      ).toEqual({
+        text: 'Reply sent in the portal. · auto-escalated',
+        tone: 'attention',
+      });
+      const t = get(store, 'RA-10471');
+      expect(t.status).toBe('Awaiting ESCO');
+      expect(t.escalation?.source).toBe('auto');
+      expect(t.assignee).toBe(GROUP);
+      expect(last(t).text).toBe(autoEscalationText(t));
+    });
+
     it('a de-escalated ticket is not auto-escalated again', () => {
       const store = setup();
       store.deescalate('RA-10466', 'fix Friday');
