@@ -44,6 +44,7 @@ const ROWS: Ticket[] = [
     coPrio: 'High',
     created: NOW - 4 * DAY_MS,
     flagged: true,
+    escalation: { state: 'escalated', source: 'auto', at: NOW },
   }),
   ticket({
     id: 'RA-10461',
@@ -247,6 +248,18 @@ describe('TicketTable', () => {
     expect(row('RA-10482').classList).not.toContain(
       'shadow-[inset_4px_0_0_var(--color-attention)]',
     );
+  });
+
+  it('the status cell shows the escalation badge for escalated rows, both roles', () => {
+    const esco = setup();
+    const status = (id: string) =>
+      esco.row(id).querySelectorAll('td')[2].textContent ?? '';
+    expect(status('RA-10482')).toContain('▲ Escalated');
+    expect(status('RA-10482')).toContain('Action required');
+    expect(status('RA-10461')).not.toContain('Escalated');
+    const company = setup(COMPANY);
+    expect(company.row('RA-10482').textContent).toContain('▲ Escalated');
+    expect(company.row('RA-10461').textContent).not.toContain('Escalated');
   });
 
   it('shows the empty message when no row matches', () => {
