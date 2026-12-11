@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { DAY_MS, NewTicketInput, Ticket } from '@ras/ticketing/domain';
+import {
+  autoEscalationText,
+  DAY_MS,
+  NewTicketInput,
+  Ticket,
+} from '@ras/ticketing/domain';
 import { TICKETING_CLOCK } from './clock';
 import { TicketStore } from './ticket-store';
 
@@ -136,7 +141,8 @@ describe('TicketStore', () => {
         open: 11,
         overdue: 6,
         flagged: 4,
-        unassigned: 4,
+        escalated: 6,
+        unassigned: 3,
       });
       expect(store.buckets().map((b) => b.count)).toEqual([3, 3, 2, 3]);
     });
@@ -240,9 +246,9 @@ describe('TicketStore', () => {
 
     it('reopen sets In progress', () => {
       const store = setup();
-      expect(store.reopen('RA-10471')).toEqual({
-        text: 'RA-10471 is now In progress',
-      });
+      expect(store.reopen('RA-10471')?.text).toMatch(
+        /^RA-10471 is now In progress/,
+      );
       expect(get(store, 'RA-10471').status).toBe('In progress');
     });
 
@@ -462,6 +468,207 @@ describe('TicketStore', () => {
     it('ages come from the construction-time now', () => {
       const store = setup();
       expect(get(store, 'RA-10482').created).toBe(NOW - 4 * DAY_MS);
+    });
+  });
+
+  describe('escalation', () => {
+    const GROUP = 'group:Retail Choice – Escalations';
+    const OVERDUE: readonly [string, Ticket['status']][] = [
+      ['RA-10452', 'In progress'],
+      ['RA-10461', 'New'],
+      ['RA-10458', 'In progress'],
+      ['RA-10466', 'In progress'],
+      ['RA-10474', 'In progress'],
+      ['RA-10482', 'Awaiting ESCO'],
+    ];
+    const REASON = 'Customer rebill deadline is Friday';
+
+    it('auto-escalates the 6 overdue tickets at load, status untouched', () => {
+      const store = setup();
+      for (const [id, status] of OVERDUE) {
+        const t = get(store, id);
+        expect(t.escalation).toEqual({
+          state: 'escalated',
+          source: 'auto',
+          at: NOW,
+        });
+        expect(t.assignee).toBe(GROUP);
+        expect(t.status).toBe(status);
+        expect(last(t).text).toBe(autoEscalationText(t));
+      }
+      expect(get(store, 'RA-10479').escalation).toBeUndefined();
+      expect(get(store, 'RA-10485').escalation).toBeUndefined();
+    });
+
+    it('setPriority that makes a ticket overdue auto-escalates it', () => {
+      const store = setup();
+      store.enter('company', 'queue');
+      expect(store.setPriority('RA-10479', 'Urgent', '')).toEqual({
+        text: 'RA-10479 priority set to Urgent · auto-escalated',
+        tone: 'attention',
+      });
+      const t = get(store, 'RA-10479');
+      expect(t.messages.slice(-2).map((m) => m.text)).toEqual([
+        'Priority changed from Medium to Urgent by Priya Natarajan.',
+        'Auto-escalated: past 1-day target for Urgent. Moved to Retail Choice – Escalations.',
+      ]);
+      expect(t.assignee).toBe(GROUP);
+      expect(store.companyTiles().escalated).toBe(7);
+    });
+
+    it('setPriority that keeps a ticket within target returns the plain notice', () => {
+      const store = setup();
+      expect(store.setPriority('RA-10479', 'Low', '')).toEqual({
+        text: 'RA-10479 priority set to Low',
+      });
+      expect(get(store, 'RA-10479').escalation).toBeUndefined();
+    });
+
+    it('reopen of an old resolved ticket auto-escalates it', () => {
+      const store = setup();
+      expect(store.reopen('RA-10471')).toEqual({
+        text: 'RA-10471 is now In progress · auto-escalated',
+        tone: 'attention',
+      });
+      const t = get(store, 'RA-10471');
+      expect(t.escalation?.source).toBe('auto');
+      expect(t.assignee).toBe(GROUP);
+    });
+
+    it('a reply marking an old resolved ticket Awaiting ESCO auto-escalates it', () => {
+      const store = setup();
+      store.enter('company', 'queue');
+      expect(
+        store.send('RA-10471', {
+          text: 'Reopening: need the meter number',
+          mode: 'reply',
+          alsoEmail: false,
+          markAwaiting: true,
+        }),
+      ).toEqual({
+        text: 'Reply sent in the portal. · auto-escalated',
+        tone: 'attention',
+      });
+      const t = get(store, 'RA-10471');
+      expect(t.status).toBe('Awaiting ESCO');
+      expect(t.escalation?.source).toBe('auto');
+      expect(t.assignee).toBe(GROUP);
+      expect(last(t).text).toBe(autoEscalationText(t));
+    });
+
+    it('a de-escalated ticket is not auto-escalated again', () => {
+      const store = setup();
+      store.deescalate('RA-10466', 'fix Friday');
+      const before = get(store, 'RA-10466').messages.length;
+      expect(store.setStatus('RA-10466', 'Awaiting ESCO')).toEqual({
+        text: 'RA-10466 is now Awaiting ESCO',
+      });
+      const t = get(store, 'RA-10466');
+      expect(t.escalation?.state).toBe('deescalated');
+      expect(t.messages.length).toBe(before + 1);
+    });
+
+    it('requestEscalation guards: blank reason, not past target, one request', () => {
+      const store = setup();
+      const before = store.tickets();
+      expect(store.requestEscalation('RA-10482', '   ')).toBeNull();
+      expect(store.requestEscalation('RA-10479', REASON)).toBeNull();
+      expect(store.requestEscalation('RA-404', REASON)).toBeNull();
+      expect(store.tickets()).toBe(before);
+    });
+
+    it('requestEscalation on an active escalation adds the ESCO request', () => {
+      const store = setup();
+      clockNow = NOW + 1000;
+      expect(store.requestEscalation('RA-10482', `  ${REASON} `)).toEqual({
+        text: 'RA-10482 escalation requested. Con Edison notified in the portal and by email.',
+        tone: 'attention',
+      });
+      const t = get(store, 'RA-10482');
+      expect(t.escalation).toEqual({
+        state: 'escalated',
+        source: 'auto',
+        at: NOW,
+        escoRequest: { at: NOW + 1000, reason: REASON },
+      });
+      expect(last(t).text).toBe(
+        'Escalation requested by Dana Reyes · Reason: Customer rebill deadline is Friday. Con Edison notified in the portal and by email.',
+      );
+      expect(store.requestEscalation('RA-10482', 'again')).toBeNull();
+    });
+
+    it('requestEscalation after a de-escalation writes a fresh record and reroutes', () => {
+      const store = setup();
+      store.acknowledgeEscalation('RA-10466');
+      store.deescalate('RA-10466', 'fix Friday');
+      store.assign('RA-10466', 'group:EDI Support');
+      clockNow = NOW + 5000;
+      expect(store.requestEscalation('RA-10466', REASON)?.tone).toBe(
+        'attention',
+      );
+      const t = get(store, 'RA-10466');
+      expect(t.escalation).toEqual({
+        state: 'escalated',
+        source: 'esco',
+        at: NOW + 5000,
+        escoRequest: { at: NOW + 5000, reason: REASON },
+      });
+      expect(t.assignee).toBe(GROUP);
+    });
+
+    it('requestEscalation on an acknowledged escalation keeps the acknowledgement', () => {
+      const store = setup();
+      store.acknowledgeEscalation('RA-10482');
+      store.requestEscalation('RA-10482', REASON);
+      const e = get(store, 'RA-10482').escalation;
+      expect(e?.state).toBe('acknowledged');
+      expect(e?.ack).toEqual({ by: 'Priya Natarajan', at: NOW });
+      expect(e?.escoRequest).toEqual({ at: NOW, reason: REASON });
+    });
+
+    it('acknowledgeEscalation logs who and when; only once; still escalated', () => {
+      const store = setup();
+      store.enter('company', 'queue');
+      expect(store.acknowledgeEscalation('RA-10482')).toEqual({
+        text: 'RA-10482 escalation acknowledged',
+      });
+      const t = get(store, 'RA-10482');
+      expect(t.escalation?.state).toBe('acknowledged');
+      expect(t.escalation?.ack).toEqual({ by: 'Priya Natarajan', at: NOW });
+      expect(last(t).text).toBe('Escalation acknowledged by Priya Natarajan.');
+      expect(store.acknowledgeEscalation('RA-10482')).toBeNull();
+      expect(store.acknowledgeEscalation('RA-10479')).toBeNull();
+      expect(store.companyTiles().escalated).toBe(6);
+    });
+
+    it('deescalate needs a reason, keeps the assignee and drops the count', () => {
+      const store = setup();
+      store.enter('company', 'queue');
+      expect(store.deescalate('RA-10482', '  ')).toBeNull();
+      expect(get(store, 'RA-10482').escalation?.state).toBe('escalated');
+      expect(store.deescalate('RA-10482', 'fix scheduled for Friday')).toEqual({
+        text: 'RA-10482 de-escalated',
+      });
+      const t = get(store, 'RA-10482');
+      expect(t.escalation?.state).toBe('deescalated');
+      expect(t.escalation?.deescalation).toEqual({
+        by: 'Priya Natarajan',
+        at: NOW,
+        reason: 'fix scheduled for Friday',
+      });
+      expect(t.assignee).toBe(GROUP);
+      expect(last(t).text).toBe(
+        'De-escalated by Priya Natarajan · Reason: fix scheduled for Friday.',
+      );
+      expect(store.companyTiles().escalated).toBe(5);
+      expect(store.deescalate('RA-10482', 'again')).toBeNull();
+      expect(store.deescalate('RA-10479', 'x')).toBeNull();
+    });
+
+    it('escalation leaves nextId alone', () => {
+      const store = setup();
+      store.simulateIncoming();
+      expect(store.tickets()[0].id).toBe('RA-10489');
     });
   });
 });

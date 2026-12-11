@@ -219,7 +219,9 @@ describe('TicketDrawer', () => {
       const { text } = await setup('esco', 'RA-10482');
       expect(text()).toContain('Company priority: High');
       expect(text()).toContain('Handled by');
-      expect(text()).toContain('Retail Choice team');
+      expect(text()).toContain('Retail Choice – Escalations');
+      expect(text()).not.toContain('Retail Choice team');
+      expect(text()).toContain('▲ Escalated');
       expect(text()).toContain('Portal and email');
       expect(text()).not.toContain('⚑ Flagged');
     });
@@ -292,6 +294,127 @@ describe('TicketDrawer', () => {
       button('Show')?.click();
       await flush();
       expect(acct.textContent?.trim()).toBe('29018834500012');
+    });
+  });
+
+  describe('Escalation', () => {
+    const REASON = 'Customer rebill deadline is Friday';
+    const escalateInput = () =>
+      document.querySelector(
+        '[role="dialog"] #d-escalate',
+      ) as HTMLInputElement | null;
+    const type = (el: HTMLInputElement, value: string) => {
+      el.value = value;
+      el.dispatchEvent(new Event('input'));
+    };
+    const section = () =>
+      document.querySelector(
+        '[role="dialog"] section[aria-labelledby="d-esc-h"]',
+      ) as HTMLElement | null;
+
+    it('ESCO: no Escalate block on a ticket within target', async () => {
+      await setup('esco', 'RA-10479');
+      expect(escalateInput()).toBeNull();
+    });
+
+    it('ESCO: the reason input is named "Reason for escalation", max 200', async () => {
+      await setup('esco', 'RA-10482');
+      const el = escalateInput();
+      expect(el?.getAttribute('aria-label')).toBe('Reason for escalation');
+      expect(el?.getAttribute('maxlength')).toBe('200');
+      expect(
+        document.querySelector('[role="dialog"] label[for="d-escalate"]')
+          ?.textContent,
+      ).toContain('Escalate');
+    });
+
+    it('ESCO: an empty Escalate focuses the reason and changes nothing', async () => {
+      const { button, ticket, show, flush } = await setup('esco', 'RA-10482');
+      const before = ticket()?.messages.length;
+      button('Escalate')?.click();
+      await flush();
+      expect(document.activeElement).toBe(escalateInput());
+      expect(ticket()?.messages.length).toBe(before);
+      expect(show).not.toHaveBeenCalled();
+    });
+
+    it('ESCO: a reason requests escalation, shows the line and removes the block', async () => {
+      const { button, text, show, flush } = await setup('esco', 'RA-10482');
+      const el = escalateInput() as HTMLInputElement;
+      type(el, REASON);
+      button('Escalate')?.click();
+      await flush();
+      expect(show).toHaveBeenCalledWith(
+        'RA-10482 escalation requested. Con Edison notified in the portal and by email.',
+        'attention',
+      );
+      expect(text()).toContain('Escalation requested ·');
+      expect(text()).toContain('Company notified in the portal and by email');
+      expect(escalateInput()).toBeNull();
+    });
+
+    it('ESCO: after a de-escalation the request line goes and the block returns (D-A)', async () => {
+      const { store, text, flush } = await setup('esco', 'RA-10482');
+      store.requestEscalation('RA-10482', REASON);
+      await flush();
+      expect(text()).toContain('Escalation requested ·');
+      store.deescalate('RA-10482', 'x');
+      await flush();
+      expect(text()).not.toContain('Escalation requested ·');
+      expect(escalateInput()).not.toBeNull();
+    });
+
+    it('Company: the Escalation section shows the summary; Acknowledge acknowledges', async () => {
+      const { button, show, flush, panel } = await setup('company', 'RA-10482');
+      expect(section()?.textContent).toContain('· auto');
+      button('Acknowledge')?.click();
+      await flush();
+      expect(show).toHaveBeenCalledWith(
+        'RA-10482 escalation acknowledged',
+        'default',
+      );
+      expect(panel().textContent).toContain('▲ Escalated · acknowledged');
+      expect(button('Acknowledge')).toBeUndefined();
+      expect(section()?.textContent).toContain(
+        'Acknowledged by Priya Natarajan',
+      );
+    });
+
+    it('Company: an ESCO request shows its reason in the summary', async () => {
+      const { store, flush } = await setup('company', 'RA-10482');
+      store.requestEscalation('RA-10482', REASON);
+      await flush();
+      expect(section()?.textContent).toContain(`ESCO reason: ${REASON}`);
+    });
+
+    it('Company: De-escalate needs a reason, then removes the section and badge', async () => {
+      const { button, show, flush, ticket, panel } = await setup(
+        'company',
+        'RA-10482',
+      );
+      button('De-escalate')?.click();
+      await flush();
+      const el = document.querySelector(
+        '[role="dialog"] #d-deesc',
+      ) as HTMLInputElement;
+      expect(
+        document.querySelector('[role="dialog"] label[for="d-deesc"]')
+          ?.textContent,
+      ).toContain('Reason for de-escalation');
+      expect(document.activeElement).toBe(el);
+      expect(ticket()?.escalation?.state).toBe('escalated');
+      type(el, 'fix scheduled for Friday');
+      button('De-escalate')?.click();
+      await flush();
+      expect(show).toHaveBeenCalledWith('RA-10482 de-escalated', 'default');
+      expect(section()).toBeNull();
+      expect(panel().textContent).not.toContain('▲ Escalated');
+      expect(ticket()?.assignee).toBe('group:Retail Choice – Escalations');
+    });
+
+    it('Company: no Escalation section on a ticket that is not escalated', async () => {
+      await setup('company', 'RA-10479');
+      expect(section()).toBeNull();
     });
   });
 });

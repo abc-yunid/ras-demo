@@ -16,6 +16,7 @@ import {
 } from '@ras/ticketing/domain';
 import { AgeIndicator } from '../age-indicator/age-indicator';
 import { AssigneeSelect } from '../assignee-select/assignee-select';
+import { EscalationBadge } from '../escalation-badge/escalation-badge';
 import { FlagToggle } from '../flag-toggle/flag-toggle';
 import { PriorityBadge } from '../priority-badge/priority-badge';
 import { PrioritySelect } from '../priority-select/priority-select';
@@ -63,6 +64,7 @@ const STRIPE = 'shadow-[inset_4px_0_0_var(--color-attention)]';
     DatePipe,
     AgeIndicator,
     AssigneeSelect,
+    EscalationBadge,
     FlagToggle,
     PriorityBadge,
     PrioritySelect,
@@ -125,12 +127,15 @@ const STRIPE = 'shadow-[inset_4px_0_0_var(--color-attention)]';
                   </div>
                 }
                 @case ('status') {
-                  <ras-ticket-status-badge [status]="t.status" />
-                  @if (actionRequired() && needsEsco(t)) {
-                    <div class="mt-0.5 text-xs text-attention-ink">
-                      Action required
-                    </div>
-                  }
+                  <div class="grid justify-items-start gap-1">
+                    <ras-ticket-status-badge [status]="t.status" />
+                    <ras-escalation-badge [ticket]="t" />
+                    @if (actionRequired() && needsEsco(t)) {
+                      <div class="text-xs text-attention-ink">
+                        Action required
+                      </div>
+                    }
+                  </div>
                 }
                 @case ('escoPrio') {
                   <ras-priority-badge [priority]="t.escoPrio" />

@@ -1,7 +1,9 @@
 import { DIALOG_DATA } from '@angular/cdk/dialog';
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import {
   Badge,
+  Button,
   DrawerService,
   Input,
   ProgressSteps,
@@ -11,7 +13,9 @@ import {
 import { Notice, TicketStore } from '@ras/ticketing/data-access';
 import {
   ageLabel,
+  canRequestEscalation,
   handledBy,
+  isEscalated,
   isOverdue,
   Priority,
   SLA_DAYS,
@@ -20,6 +24,7 @@ import {
 } from '@ras/ticketing/domain';
 import {
   AssigneeSelect,
+  EscalationBadge,
   FlagToggle,
   PriorityBadge,
   PrioritySelect,
@@ -39,6 +44,9 @@ import type { TicketDrawerData } from '../open-ticket';
   imports: [
     AssigneeSelect,
     Badge,
+    Button,
+    DatePipe,
+    EscalationBadge,
     FlagToggle,
     Input,
     PriorityBadge,
@@ -89,6 +97,7 @@ import type { TicketDrawerData } from '../open-ticket';
             @if (company() && t.flagged) {
               <span rasBadge="flag">⚑ Flagged</span>
             }
+            <ras-escalation-badge [ticket]="t" />
             <span
               data-part="age"
               class="text-xs font-bold {{
@@ -110,6 +119,15 @@ import type { TicketDrawerData } from '../open-ticket';
             [steps]="statuses"
             [current]="t.status"
           />
+          @if (!company() && t.escalation?.escoRequest; as req) {
+            <!-- Only while active (spec D-A): not beside a fresh Escalate block. -->
+            @if (isEscalated(t)) {
+              <p class="-mt-2 mb-4 text-xs font-semibold text-attention-ink">
+                Escalation requested · {{ req.at | date: 'MMM d, h:mm a' }} ·
+                Company notified in the portal and by email
+              </p>
+            }
+          }
           <ras-ticket-thread
             [messages]="t.messages"
             [showInternal]="company()"
@@ -181,6 +199,65 @@ import type { TicketDrawerData } from '../open-ticket';
                   }
                 </select>
               </div>
+              @if (isEscalated(t) && t.escalation; as e) {
+                <section
+                  aria-labelledby="d-esc-h"
+                  class="grid gap-1.5 border-t border-gray-300 pt-3"
+                >
+                  <span
+                    id="d-esc-h"
+                    class="text-xs font-semibold text-ink-muted"
+                    >Escalation</span
+                  >
+                  <p class="text-xs text-ink-muted">
+                    Escalated {{ e.at | date: 'MMM d, h:mm a' }} ·
+                    {{ e.source === 'auto' ? 'auto' : 'requested by ESCO' }}
+                  </p>
+                  @if (e.escoRequest; as req) {
+                    <p class="text-xs text-ink-muted">
+                      ESCO reason: {{ req.reason }}
+                    </p>
+                  }
+                  @if (e.ack; as ack) {
+                    <p class="text-xs text-ink-muted">
+                      Acknowledged by {{ ack.by }} ·
+                      {{ ack.at | date: 'MMM d, h:mm a' }}
+                    </p>
+                  }
+                  @if (e.state === 'escalated') {
+                    <button
+                      rasButton="secondary"
+                      size="sm"
+                      type="button"
+                      class="justify-self-start"
+                      (click)="notify(store.acknowledgeEscalation(t.id))"
+                    >
+                      Acknowledge
+                    </button>
+                  }
+                  <label for="d-deesc" class="sr-only"
+                    >Reason for de-escalation</label
+                  >
+                  <input
+                    #deescInput
+                    rasInput
+                    size="sm"
+                    id="d-deesc"
+                    maxlength="200"
+                    class="w-full"
+                    placeholder="Reason, e.g. fix scheduled for Friday"
+                  />
+                  <button
+                    rasButton="secondary"
+                    size="sm"
+                    type="button"
+                    class="justify-self-start"
+                    (click)="deescalate(t.id, deescInput)"
+                  >
+                    De-escalate
+                  </button>
+                </section>
+              }
               <ras-flag-toggle
                 long
                 [ticketId]="t.id"
@@ -202,6 +279,34 @@ import type { TicketDrawerData } from '../open-ticket';
                   {{ t.byEmail === false ? 'Portal' : 'Portal and email' }}
                 </div>
               </div>
+              @if (canRequestEscalation(t, store.now)) {
+                <div class="grid gap-1.5 border-t border-gray-300 pt-3">
+                  <label
+                    for="d-escalate"
+                    class="text-xs font-semibold text-ink-muted"
+                    >Escalate</label
+                  >
+                  <input
+                    #escalateInput
+                    rasInput
+                    size="sm"
+                    id="d-escalate"
+                    maxlength="200"
+                    class="w-full"
+                    placeholder="Why this needs attention now"
+                    aria-label="Reason for escalation"
+                  />
+                  <button
+                    rasButton="secondary"
+                    size="sm"
+                    type="button"
+                    class="justify-self-start"
+                    (click)="requestEscalation(t.id, escalateInput)"
+                  >
+                    Escalate
+                  </button>
+                </div>
+              }
             }
           </div>
         </ras-ticket-facts>
@@ -228,6 +333,8 @@ export class TicketDrawer {
 
   protected readonly statuses = STATUSES;
   protected readonly handledBy = handledBy;
+  protected readonly isEscalated = isEscalated;
+  protected readonly canRequestEscalation = canRequestEscalation;
   protected readonly ticket = this.store.ticket(this.data.id);
   protected readonly company = computed(() => this.store.role() === 'company');
   protected readonly age = computed(() => {
@@ -257,6 +364,19 @@ export class TicketDrawer {
   protected setStatus(id: string, event: Event): void {
     const status = (event.target as HTMLSelectElement).value as Status;
     this.notify(this.store.setStatus(id, status));
+  }
+
+  /** An empty reason only moves focus to it, as the composer's Send does. */
+  protected requestEscalation(id: string, reason: HTMLInputElement): void {
+    if (!reason.value.trim()) return reason.focus();
+    this.notify(this.store.requestEscalation(id, reason.value));
+    reason.value = '';
+  }
+
+  protected deescalate(id: string, reason: HTMLInputElement): void {
+    if (!reason.value.trim()) return reason.focus();
+    this.notify(this.store.deescalate(id, reason.value));
+    reason.value = '';
   }
 
   protected notify(notice: Notice | null): void {

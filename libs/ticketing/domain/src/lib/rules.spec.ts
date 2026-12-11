@@ -1,16 +1,20 @@
-import { DAY_MS } from './model';
+import { DAY_MS, Escalation } from './model';
 import {
   ageDays,
   ageLabel,
   assigneeLabel,
+  autoEscalationText,
+  canRequestEscalation,
   bucketOf,
   handledBy,
+  isEscalated,
   isNearTarget,
   isOpen,
   isOverdue,
   lastUpdate,
   maskAccount,
   needsEsco,
+  shouldAutoEscalate,
 } from './rules';
 import { daysAgo, HOUR_MS, makeTicket, NOW } from './testing';
 
@@ -120,5 +124,91 @@ describe('display helpers', () => {
     const t = makeTicket();
     const later = { ...t.messages[0], at: NOW };
     expect(lastUpdate({ ...t, messages: [...t.messages, later] })).toBe(NOW);
+  });
+});
+
+describe('escalation rules', () => {
+  const rec = (over: Partial<Escalation> = {}): Escalation => ({
+    state: 'escalated',
+    source: 'auto',
+    at: NOW,
+    ...over,
+  });
+  const overdue = (over: Parameters<typeof makeTicket>[0] = {}) =>
+    makeTicket({ coPrio: 'High', created: daysAgo(4), ...over });
+
+  it('isEscalated: active states on an open ticket only', () => {
+    expect(isEscalated(makeTicket({ escalation: rec() }))).toBe(true);
+    expect(
+      isEscalated(makeTicket({ escalation: rec({ state: 'acknowledged' }) })),
+    ).toBe(true);
+    expect(
+      isEscalated(makeTicket({ escalation: rec({ state: 'deescalated' }) })),
+    ).toBe(false);
+    expect(isEscalated(makeTicket())).toBe(false);
+    expect(
+      isEscalated(makeTicket({ status: 'Resolved', escalation: rec() })),
+    ).toBe(false);
+    expect(
+      isEscalated(makeTicket({ status: 'Closed', escalation: rec() })),
+    ).toBe(false);
+  });
+
+  it('shouldAutoEscalate: past target with no record, at the boundary', () => {
+    const high = (created: number) => makeTicket({ coPrio: 'High', created });
+    expect(shouldAutoEscalate(high(NOW - 3 * DAY_MS), NOW)).toBe(false);
+    expect(shouldAutoEscalate(high(NOW - 3 * DAY_MS - 1), NOW)).toBe(true);
+    expect(
+      shouldAutoEscalate(
+        overdue({ escalation: rec({ state: 'deescalated' }) }),
+        NOW,
+      ),
+    ).toBe(false);
+    expect(shouldAutoEscalate(overdue({ status: 'Resolved' }), NOW)).toBe(
+      false,
+    );
+  });
+
+  it('canRequestEscalation: past target and no active ESCO request', () => {
+    const req = { at: NOW, reason: 'x' };
+    expect(canRequestEscalation(overdue(), NOW)).toBe(true);
+    expect(canRequestEscalation(overdue({ escalation: rec() }), NOW)).toBe(
+      true,
+    );
+    expect(
+      canRequestEscalation(
+        overdue({ escalation: rec({ state: 'acknowledged' }) }),
+        NOW,
+      ),
+    ).toBe(true);
+    expect(
+      canRequestEscalation(
+        overdue({ escalation: rec({ escoRequest: req }) }),
+        NOW,
+      ),
+    ).toBe(false);
+    expect(
+      canRequestEscalation(
+        overdue({
+          escalation: rec({ state: 'deescalated', escoRequest: req }),
+        }),
+        NOW,
+      ),
+    ).toBe(true);
+    expect(
+      canRequestEscalation(
+        makeTicket({ coPrio: 'High', created: daysAgo(2) }),
+        NOW,
+      ),
+    ).toBe(false);
+  });
+
+  it('autoEscalationText names the target and the group', () => {
+    expect(autoEscalationText(makeTicket({ coPrio: 'Urgent' }))).toBe(
+      'Auto-escalated: past 1-day target for Urgent. Moved to Retail Choice – Escalations.',
+    );
+    expect(autoEscalationText(makeTicket({ coPrio: 'High' }))).toBe(
+      'Auto-escalated: past 3-day target for High. Moved to Retail Choice – Escalations.',
+    );
   });
 });

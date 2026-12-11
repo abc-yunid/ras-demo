@@ -46,6 +46,10 @@ describe('AssigneeSelect', () => {
       'Groups and business owners',
     ]);
     expect(groups[0].children.length).toBe(5);
+    expect(groups[1].children.length).toBe(6);
+    expect((groups[1].children[5] as HTMLOptionElement).value).toBe(
+      'group:Retail Choice – Escalations',
+    );
     expect((groups[1].children[3] as HTMLOptionElement).value).toBe(
       'group:EDI Support',
     );

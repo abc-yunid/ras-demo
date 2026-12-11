@@ -1,4 +1,4 @@
-import { Bucket, DAY_MS, SLA_DAYS, Ticket } from './model';
+import { Bucket, DAY_MS, ESCALATION_GROUP, SLA_DAYS, Ticket } from './model';
 
 export const isOpen = (t: Ticket): boolean =>
   t.status !== 'Resolved' && t.status !== 'Closed';
@@ -44,3 +44,22 @@ export function handledBy(t: Ticket): string {
 
 export const lastUpdate = (t: Ticket): number =>
   t.messages[t.messages.length - 1]?.at ?? t.created;
+
+/** An open ticket with an active (escalated or acknowledged) escalation (D7). */
+export const isEscalated = (t: Ticket): boolean =>
+  isOpen(t) &&
+  (t.escalation?.state === 'escalated' ||
+    t.escalation?.state === 'acknowledged');
+
+/** Past target and never escalated: auto-escalation fires at most once (D4). */
+export const shouldAutoEscalate = (t: Ticket, now: number): boolean =>
+  isOverdue(t, now) && t.escalation === undefined;
+
+/** Past target, and no active escalation or an active one without an ESCO request (D5). */
+export function canRequestEscalation(t: Ticket, now: number): boolean {
+  if (!isOverdue(t, now)) return false;
+  return !isEscalated(t) || !t.escalation?.escoRequest;
+}
+
+export const autoEscalationText = (t: Ticket): string =>
+  `Auto-escalated: past ${SLA_DAYS[t.coPrio]}-day target for ${t.coPrio}. Moved to ${ESCALATION_GROUP}.`;

@@ -56,6 +56,31 @@ function fixture(): Ticket[] {
 }
 const ids = (rows: readonly Ticket[]) => rows.map((t) => t.id);
 
+/** One ticket per escalation case: active, acknowledged, de-escalated, resolved, none. */
+function escalatedFixture(): Ticket[] {
+  const at = NOW;
+  return [
+    makeTicket({
+      id: 'E-1',
+      escalation: { state: 'escalated', source: 'auto', at },
+    }),
+    makeTicket({
+      id: 'E-2',
+      escalation: { state: 'acknowledged', source: 'esco', at },
+    }),
+    makeTicket({
+      id: 'E-3',
+      escalation: { state: 'deescalated', source: 'auto', at },
+    }),
+    makeTicket({
+      id: 'E-4',
+      status: 'Resolved',
+      escalation: { state: 'escalated', source: 'auto', at },
+    }),
+    makeTicket({ id: 'E-5' }),
+  ];
+}
+
 describe('visible', () => {
   it('ESCO sees only Harbor Light; Company sees all', () => {
     const all = fixture();
@@ -109,6 +134,20 @@ describe('filterRows', () => {
     expect(f('company', 'flagged')).toEqual(['RA-10482']);
     expect(f('company', 'unassigned')).toEqual(['RA-10461']);
     expect(f('company', 'overdue')).toEqual(['RA-10482', 'RA-10461']);
+  });
+
+  it('Company escalated filter keeps open escalated and acknowledged tickets', () => {
+    const rows = escalatedFixture();
+    expect(
+      ids(
+        filterRows(
+          rows,
+          { role: 'company', filter: 'escalated', bucket: null },
+          NOW,
+        ),
+      ),
+    ).toEqual(['E-1', 'E-2']);
+    expect(companyTiles(rows, NOW).escalated).toBe(2);
   });
 
   it('a bucket keeps only open tickets in it', () => {
@@ -234,6 +273,7 @@ describe('counts', () => {
       open: 3,
       overdue: 2,
       flagged: 1,
+      escalated: 0,
       unassigned: 1,
     });
   });
