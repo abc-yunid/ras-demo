@@ -60,6 +60,10 @@ async function setup(url: string) {
   };
 }
 
+const tileGrid = (el: HTMLElement) =>
+  el.querySelector('button[aria-pressed] > [data-part="count"]')?.parentElement
+    ?.parentElement;
+
 describe('TicketListPage', () => {
   describe('ESCO', () => {
     it('shows the heading, actions and the four tiles with counts', async () => {
@@ -162,7 +166,18 @@ describe('TicketListPage', () => {
       expect(tileCount('Open')).toBe('11');
       expect(tileCount('Past target age')).toBe('6');
       expect(tileCount('Flagged')).toBe('4');
-      expect(tileCount('Unassigned')).toBe('4');
+      expect(tileCount('Escalated')).toBe('6');
+      expect(tileCount('Unassigned')).toBe('3');
+      const labels = Array.from(
+        el.querySelectorAll('[data-part="count"] + span'),
+      ).map((s) => s.textContent?.trim());
+      expect(labels).toEqual([
+        'Open',
+        'Past target age',
+        'Flagged',
+        'Escalated',
+        'Unassigned',
+      ]);
       expect(el.querySelector('ras-aging-buckets')).not.toBeNull();
       const chips = Array.from(
         el.querySelectorAll('[role="group"][aria-label="Filter"] button'),
@@ -170,9 +185,53 @@ describe('TicketListPage', () => {
       expect(chips).toEqual([
         'All',
         'Flagged',
+        'Escalated',
         'Unassigned',
         'Past target age',
       ]);
+    });
+
+    it('the tile grid is 5 columns from lg for Company', async () => {
+      const { el } = await setup('/company/queue');
+      const grid = tileGrid(el);
+      expect(grid?.classList).toContain('grid-cols-2');
+      expect(grid?.classList).toContain('lg:grid-cols-5');
+    });
+
+    it('the tile grid stays 4 columns from lg for the ESCO', async () => {
+      const { el } = await setup('/esco/tickets');
+      const grid = tileGrid(el);
+      expect(grid?.classList).toContain('lg:grid-cols-4');
+      expect(grid?.classList).not.toContain('lg:grid-cols-5');
+    });
+
+    it('the Escalated chip and tile filter to the open escalated tickets', async () => {
+      const { el, tile, render, rowIds } = await setup('/company/queue');
+      const chip = Array.from(
+        el.querySelectorAll('[role="group"][aria-label="Filter"] button'),
+      ).find((c) => c.textContent?.trim() === 'Escalated') as HTMLButtonElement;
+      chip.click();
+      render();
+      expect(rowIds().sort()).toEqual([
+        'RA-10452',
+        'RA-10458',
+        'RA-10461',
+        'RA-10466',
+        'RA-10474',
+        'RA-10482',
+      ]);
+      expect(tile('Escalated').getAttribute('aria-pressed')).toBe('true');
+      tile('Escalated').click();
+      render();
+      expect(tile('Escalated').getAttribute('aria-pressed')).toBe('false');
+      expect(tile('Open').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('the Escalated tile follows the operating company', async () => {
+      const { tileCount, render, store } = await setup('/company/queue');
+      store.setOpco('O&R');
+      render();
+      expect(tileCount('Escalated')).toBe('2');
     });
 
     it('the flag toggle toasts and never opens the drawer', async () => {

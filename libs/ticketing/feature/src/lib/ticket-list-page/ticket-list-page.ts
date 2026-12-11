@@ -34,6 +34,7 @@ const ESCO_CHIPS: readonly Filter[] = ['all', 'action', 'resolved'];
 const COMPANY_CHIPS: readonly Filter[] = [
   'all',
   'flagged',
+  'escalated',
   'unassigned',
   'overdue',
 ];
@@ -97,7 +98,13 @@ const COMPANY_COLUMNS: readonly TicketColumn[] = [
       </div>
     </div>
 
-    <div class="mb-4.5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+    <div
+      [class]="
+        esco()
+          ? 'mb-4.5 grid grid-cols-2 gap-3.5 lg:grid-cols-4'
+          : 'mb-4.5 grid grid-cols-2 gap-3.5 lg:grid-cols-5'
+      "
+    >
       @for (t of tiles(); track t.filter) {
         <button
           [rasStatTile]="t.tone"
@@ -231,6 +238,12 @@ export class TicketListPage {
         tone: 'error',
       },
       { filter: 'flagged', label: 'Flagged', count: c.flagged, tone: 'flag' },
+      {
+        filter: 'escalated',
+        label: 'Escalated',
+        count: c.escalated,
+        tone: 'error',
+      },
       {
         filter: 'unassigned',
         label: 'Unassigned',
