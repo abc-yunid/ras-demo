@@ -28,6 +28,7 @@ const CHIP_LABELS: Record<Filter, string> = {
   flagged: 'Flagged',
   unassigned: 'Unassigned',
   overdue: 'Past target age',
+  escalated: 'Escalated',
 };
 const ESCO_CHIPS: readonly Filter[] = ['all', 'action', 'resolved'];
 const COMPANY_CHIPS: readonly Filter[] = [

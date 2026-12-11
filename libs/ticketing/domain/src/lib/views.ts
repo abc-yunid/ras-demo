@@ -14,6 +14,7 @@ import {
 import {
   ageDays,
   bucketOf,
+  isEscalated,
   isOpen,
   isOverdue,
   lastUpdate,
@@ -72,6 +73,7 @@ export function filterRows(
       if (filter === 'flagged') return t.flagged && isOpen(t);
       if (filter === 'unassigned') return !t.assignee && isOpen(t);
       if (filter === 'overdue') return isOverdue(t, now);
+      if (filter === 'escalated') return isEscalated(t);
       return true;
     })
     .filter((t) => (bucket ? isOpen(t) && bucketOf(t, now) === bucket : true));
@@ -155,6 +157,7 @@ export interface CompanyTiles {
   open: number;
   overdue: number;
   flagged: number;
+  escalated: number;
   unassigned: number;
 }
 
@@ -167,6 +170,7 @@ export function companyTiles(
     open: open.length,
     overdue: open.filter((t) => isOverdue(t, now)).length,
     flagged: open.filter((t) => t.flagged).length,
+    escalated: open.filter(isEscalated).length,
     unassigned: open.filter((t) => !t.assignee).length,
   };
 }

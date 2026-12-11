@@ -36,6 +36,22 @@ export interface Ticket {
   flagged: boolean;
   byEmail?: boolean;
   messages: Message[];
+  /** Undefined = never escalated. */
+  escalation?: Escalation;
+}
+
+export type EscalationState = 'escalated' | 'acknowledged' | 'deescalated';
+
+export interface Escalation {
+  state: EscalationState;
+  /** What escalated it first. */
+  source: 'auto' | 'esco';
+  /** When it became escalated (store clock). */
+  at: number;
+  /** Set when the ESCO asked for it (with or without an earlier auto escalation). */
+  escoRequest?: { at: number; reason: string };
+  ack?: { by: string; at: number };
+  deescalation?: { by: string; at: number; reason: string };
 }
 
 /** The drawer composer: a reply, or a Company-only internal note. */
@@ -49,7 +65,8 @@ export type Filter =
   | 'urgent'
   | 'flagged'
   | 'unassigned'
-  | 'overdue';
+  | 'overdue'
+  | 'escalated';
 export type Bucket = 1 | 2 | 3 | 4;
 export type SortKey =
   | 'age'
@@ -67,12 +84,15 @@ export interface Sort {
 }
 
 export const ME_ESCO = 'Harbor Light Energy';
+/** The team lead's queue that past-target tickets are routed to. */
+export const ESCALATION_GROUP = 'Retail Choice – Escalations';
 export const GROUPS = [
   'Retail Choice – Billing',
   'Retail Choice – Enrollments',
   'Billing Operations',
   'EDI Support',
   'Meter Data Services',
+  ESCALATION_GROUP,
 ] as const;
 export const PEOPLE = [
   'Priya Natarajan',
