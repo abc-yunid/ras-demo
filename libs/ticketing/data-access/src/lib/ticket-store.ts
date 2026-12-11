@@ -2,13 +2,18 @@ import { computed, inject, Injectable, Signal, signal } from '@angular/core';
 import {
   accountDigits,
   assigneeLabel,
+  autoEscalationText,
   Bucket,
   bucketStats,
+  canRequestEscalation,
   companyTiles,
   DEFAULT_SORT,
+  Escalation,
+  ESCALATION_GROUP,
   escoTiles,
   Filter,
   filterRows,
+  isEscalated,
   ME_ESCO,
   Message,
   navCounts,
@@ -18,6 +23,7 @@ import {
   Priority,
   ReplyMode,
   Role,
+  shouldAutoEscalate,
   Sort,
   SortKey,
   sortTickets,
@@ -44,6 +50,7 @@ export interface SendInput {
 
 const COMPANY_USER = 'Priya Natarajan';
 const ESCO_USER = 'Dana Reyes';
+const ESCALATED_TO = `group:${ESCALATION_GROUP}`;
 
 function presetFor(view: View): Filter {
   return view === 'flagged' ? 'flagged' : view === 'action' ? 'action' : 'all';
@@ -59,8 +66,9 @@ export class TicketStore {
   /** Captured once, like the prototype's NOW: ages and mock data use it. */
   readonly now: number = this.clock();
 
+  // `clock` and `now` stay declared above `_tickets`: the initialiser needs them.
   private readonly _tickets = signal<readonly Ticket[]>(
-    buildMockTickets(this.now),
+    buildMockTickets(this.now).map((t) => this.autoEscalate(t)),
   );
   private readonly _role = signal<Role>('esco');
   private readonly _view = signal<View>('mine');
@@ -219,13 +227,11 @@ export class TicketStore {
   setPriority(id: string, priority: Priority, reason: string): Notice | null {
     const t = this.find(id);
     if (!t || t.coPrio === priority) return null;
-    this.replace(
-      this.log(
-        { ...t, coPrio: priority, prioReason: reason || t.prioReason },
-        `Priority changed from ${t.coPrio} to ${priority}${reason ? ` · Reason: ${reason}` : ''} by ${COMPANY_USER}.`,
-      ),
+    const next = this.log(
+      { ...t, coPrio: priority, prioReason: reason || t.prioReason },
+      `Priority changed from ${t.coPrio} to ${priority}${reason ? ` · Reason: ${reason}` : ''} by ${COMPANY_USER}.`,
     );
-    return { text: `${id} priority set to ${priority}` };
+    return this.commit(next, `${id} priority set to ${priority}`);
   }
 
   assign(id: string, assignee: string): Notice | null {
@@ -247,17 +253,78 @@ export class TicketStore {
   setStatus(id: string, status: Status): Notice | null {
     const t = this.find(id);
     if (!t || t.status === status) return null;
-    this.replace(
-      this.log(
-        { ...t, status },
-        `Status changed from ${t.status} to ${status}. ESCO notified in the portal and by email.`,
-      ),
+    const next = this.log(
+      { ...t, status },
+      `Status changed from ${t.status} to ${status}. ESCO notified in the portal and by email.`,
     );
-    return { text: `${id} is now ${status}` };
+    return this.commit(next, `${id} is now ${status}`);
   }
 
   reopen(id: string): Notice | null {
     return this.setStatus(id, 'In progress');
+  }
+
+  /** ESCO: ask for escalation with a reason (D5). */
+  requestEscalation(id: string, reason: string): Notice | null {
+    const t = this.find(id);
+    const why = reason.trim();
+    if (!t || !why || !canRequestEscalation(t, this.now)) return null;
+    const at = this.clock();
+    const escoRequest = { at, reason: why };
+    const active = isEscalated(t) && t.escalation;
+    // A request with no active escalation writes a fresh record (spec §2.1).
+    const escalation: Escalation = active
+      ? { ...active, escoRequest }
+      : { state: 'escalated', source: 'esco', at, escoRequest };
+    const assignee = active ? t.assignee : ESCALATED_TO;
+    this.replace(
+      this.log(
+        { ...t, escalation, assignee },
+        `Escalation requested by ${ESCO_USER} · Reason: ${why}. Con Edison notified in the portal and by email.`,
+      ),
+    );
+    return {
+      text: `${id} escalation requested. Con Edison notified in the portal and by email.`,
+      tone: 'attention',
+    };
+  }
+
+  /** Company: acknowledge an escalation that is not yet acknowledged (D6). */
+  acknowledgeEscalation(id: string): Notice | null {
+    const t = this.find(id);
+    if (!t?.escalation || !isEscalated(t) || t.escalation.state !== 'escalated')
+      return null;
+    const escalation: Escalation = {
+      ...t.escalation,
+      state: 'acknowledged',
+      ack: { by: COMPANY_USER, at: this.clock() },
+    };
+    this.replace(
+      this.log(
+        { ...t, escalation },
+        `Escalation acknowledged by ${COMPANY_USER}.`,
+      ),
+    );
+    return { text: `${id} escalation acknowledged` };
+  }
+
+  /** Company: de-escalate with a reason; the assignee stays (D6). */
+  deescalate(id: string, reason: string): Notice | null {
+    const t = this.find(id);
+    const why = reason.trim();
+    if (!t?.escalation || !isEscalated(t) || !why) return null;
+    const escalation: Escalation = {
+      ...t.escalation,
+      state: 'deescalated',
+      deescalation: { by: COMPANY_USER, at: this.clock(), reason: why },
+    };
+    this.replace(
+      this.log(
+        { ...t, escalation },
+        `De-escalated by ${COMPANY_USER} · Reason: ${why}.`,
+      ),
+    );
+    return { text: `${id} de-escalated` };
   }
 
   simulateCompanyReply(): Notice {
@@ -399,6 +466,28 @@ export class TicketStore {
 
   private find(id: string): Ticket | undefined {
     return this._tickets().find((t) => t.id === id);
+  }
+
+  /** Routes an overdue, never-escalated ticket to the escalation group (D2–D4). Status is untouched (D3). */
+  private autoEscalate(t: Ticket): Ticket {
+    if (!shouldAutoEscalate(t, this.now)) return t;
+    return this.log(
+      {
+        ...t,
+        escalation: { state: 'escalated', source: 'auto', at: this.clock() },
+        assignee: ESCALATED_TO,
+      },
+      autoEscalationText(t),
+    );
+  }
+
+  /** Replaces the ticket after auto-escalating it if due, and says so in the notice. */
+  private commit(next: Ticket, text: string): Notice {
+    const escalated = this.autoEscalate(next);
+    this.replace(escalated);
+    return escalated === next
+      ? { text }
+      : { text: `${text} · auto-escalated`, tone: 'attention' };
   }
 
   private replace(next: Ticket): void {
