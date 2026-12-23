@@ -34,6 +34,12 @@ async function setup(url: string) {
     ) as HTMLButtonElement;
   const tileCount = (label: string) =>
     tile(label).querySelector('[data-part="count"]')?.textContent?.trim();
+  /** Every tile as "count label", in DOM order. */
+  const tiles = () =>
+    Array.from(el.querySelectorAll('button > [data-part="count"]')).map(
+      (c) =>
+        `${c.textContent?.trim()} ${c.nextElementSibling?.textContent?.trim()}`,
+    );
   const button = (label: string) =>
     Array.from(el.querySelectorAll('button, a')).find(
       (b) => b.textContent?.trim() === label,
@@ -50,6 +56,7 @@ async function setup(url: string) {
     render,
     tile,
     tileCount,
+    tiles,
     button,
     rowIds,
     row,
@@ -66,16 +73,19 @@ const tileGrid = (el: HTMLElement) =>
 
 describe('TicketListPage', () => {
   describe('ESCO', () => {
-    it('shows the heading, actions and the four tiles with counts', async () => {
-      const { el, tileCount, button } = await setup('/esco/tickets');
+    it('shows the heading, actions and the five tiles in order with counts', async () => {
+      const { el, tiles, button } = await setup('/esco/tickets');
       expect(el.querySelector('h1')?.textContent?.trim()).toBe('My tickets');
       expect(el.textContent).toContain(
         'Disputes and inquiries for Harbor Light Energy. Status updates appear here and by email.',
       );
-      expect(tileCount('Open tickets')).toBe('3');
-      expect(tileCount('Needs my reply')).toBe('1');
-      expect(tileCount('Resolved')).toBe('1');
-      expect(tileCount('High or urgent open')).toBe('1');
+      expect(tiles()).toEqual([
+        '3 Open tickets',
+        '1 Escalated',
+        '1 Needs my reply',
+        '1 Resolved',
+        '1 High or urgent open',
+      ]);
       expect(button('+ New ticket').getAttribute('href')).toBe('/esco/new');
       expect(button('Simulate a Company reply')).toBeDefined();
     });
@@ -91,6 +101,90 @@ describe('TicketListPage', () => {
       render();
       expect(rowIds().length).toBe(4);
     });
+
+    it('the Escalated tile filters to RA-10482 and toggles back', async () => {
+      const { el, tile, render, rowIds } = await setup('/esco/tickets');
+      tile('Escalated').click();
+      render();
+      expect(tile('Escalated').getAttribute('aria-pressed')).toBe('true');
+      expect(rowIds()).toEqual(['RA-10482']);
+      expect(
+        el.querySelector(
+          '[role="group"][aria-label="Filter"] [aria-pressed="true"]',
+        ),
+      ).toBeNull();
+      tile('Escalated').click();
+      render();
+      expect(tile('Escalated').getAttribute('aria-pressed')).toBe('false');
+      expect(rowIds().length).toBe(4);
+    });
+
+    it('the tiles follow the operating company', async () => {
+      const { tiles, render, store } = await setup('/esco/tickets');
+      store.setOpco('O&R');
+      render();
+      expect(tiles().map((t) => t.split(' ')[0])).toEqual([
+        '1',
+        '0',
+        '0',
+        '0',
+        '0',
+      ]);
+    });
+
+    it('the Escalated tile counts an acknowledged escalation, not a de-escalated one', async () => {
+      const { tileCount, render, store } = await setup('/esco/tickets');
+      store.acknowledgeEscalation('RA-10482');
+      render();
+      expect(tileCount('Escalated')).toBe('1');
+      store.deescalate('RA-10482', 'fix scheduled');
+      render();
+      expect(tileCount('Escalated')).toBe('0');
+    });
+
+    it('a reply drops Needs my reply and leaves Escalated', async () => {
+      const { tileCount, render, store } = await setup('/esco/tickets');
+      store.send('RA-10482', {
+        text: 'Rate code is RC-12.',
+        mode: 'reply',
+        alsoEmail: true,
+        markAwaiting: false,
+      });
+      render();
+      expect(tileCount('Needs my reply')).toBe('0');
+      expect(tileCount('Escalated')).toBe('1');
+    });
+
+    it.each([
+      ['Urgent', '2'],
+      ['High', '1'],
+    ] as const)(
+      'a new %s ticket makes Needs my reply read %s, on the tile and in the list',
+      async (prio, count) => {
+        const { tile, tileCount, render, rowIds, row, store } =
+          await setup('/esco/tickets');
+        const { id } = store.submitNew({
+          type: 'Dispute',
+          cat: 'Billing dispute',
+          opco: 'CECONY',
+          acct: '',
+          prio,
+          subject: 'Bill shows the wrong supply rate',
+          desc: 'The March bill uses last year’s rate.',
+          email: true,
+        });
+        render();
+        expect(tileCount('Needs my reply')).toBe(count);
+        expect(store.navCounts().action).toBe(Number(count));
+        expect(row(id).textContent).not.toContain('Action required');
+        expect(row(id).className).not.toContain('shadow-');
+        expect(row('RA-10482').textContent).toContain('Action required');
+        expect(row('RA-10482').className).toContain('shadow-');
+        tile('Needs my reply').click();
+        render();
+        expect(rowIds().includes(id)).toBe(prio === 'Urgent');
+      },
+    );
 
     it('chips filter rows inside a labelled group', async () => {
       const { el, render, rowIds } = await setup('/esco/tickets');
@@ -198,11 +292,11 @@ describe('TicketListPage', () => {
       expect(grid?.classList).toContain('lg:grid-cols-5');
     });
 
-    it('the tile grid stays 4 columns from lg for the ESCO', async () => {
+    it('the tile grid is 5 columns from lg for the ESCO', async () => {
       const { el } = await setup('/esco/tickets');
       const grid = tileGrid(el);
-      expect(grid?.classList).toContain('lg:grid-cols-4');
-      expect(grid?.classList).not.toContain('lg:grid-cols-5');
+      expect(grid?.classList).toContain('grid-cols-2');
+      expect(grid?.classList).toContain('lg:grid-cols-5');
     });
 
     it('the Escalated chip and tile filter to the open escalated tickets', async () => {

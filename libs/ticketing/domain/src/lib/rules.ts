@@ -5,6 +5,10 @@ export const isOpen = (t: Ticket): boolean =>
 
 export const needsEsco = (t: Ticket): boolean => t.status === 'Awaiting ESCO';
 
+/** Counts under "Needs my reply": awaiting the ESCO, or open and Urgent to them. */
+export const needsEscoAction = (t: Ticket): boolean =>
+  needsEsco(t) || (isOpen(t) && t.escoPrio === 'Urgent');
+
 export const ageDays = (t: Ticket, now: number): number =>
   (now - t.created) / DAY_MS;
 

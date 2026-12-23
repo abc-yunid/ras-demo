@@ -98,13 +98,7 @@ const COMPANY_COLUMNS: readonly TicketColumn[] = [
       </div>
     </div>
 
-    <div
-      [class]="
-        esco()
-          ? 'mb-4.5 grid grid-cols-2 gap-3.5 lg:grid-cols-4'
-          : 'mb-4.5 grid grid-cols-2 gap-3.5 lg:grid-cols-5'
-      "
-    >
+    <div class="mb-4.5 grid grid-cols-2 gap-3.5 lg:grid-cols-5">
       @for (t of tiles(); track t.filter) {
         <button
           [rasStatTile]="t.tone"
@@ -207,6 +201,12 @@ export class TicketListPage {
           label: 'Open tickets',
           count: c.open,
           tone: 'primary',
+        },
+        {
+          filter: 'escalated',
+          label: 'Escalated',
+          count: c.escalated,
+          tone: 'error',
         },
         {
           filter: 'action',

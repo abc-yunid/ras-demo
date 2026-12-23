@@ -124,7 +124,7 @@ describe('filterRows', () => {
       'RA-10471',
       'RA-10461',
     ]);
-    expect(f('esco', 'action')).toEqual(['RA-10482']);
+    expect(f('esco', 'action')).toEqual(['RA-10482', 'RA-10461']);
     expect(f('esco', 'resolved')).toEqual(['RA-10471']);
     expect(f('esco', 'urgent')).toEqual(['RA-10482', 'RA-10461']);
   });
@@ -134,6 +134,26 @@ describe('filterRows', () => {
     expect(f('company', 'flagged')).toEqual(['RA-10482']);
     expect(f('company', 'unassigned')).toEqual(['RA-10461']);
     expect(f('company', 'overdue')).toEqual(['RA-10482', 'RA-10461']);
+  });
+
+  it('ESCO escalated filter and tile keep open escalated and acknowledged tickets', () => {
+    const rows = escalatedFixture();
+    expect(
+      ids(
+        filterRows(
+          rows,
+          { role: 'esco', filter: 'escalated', bucket: null },
+          NOW,
+        ),
+      ),
+    ).toEqual(['E-1', 'E-2']);
+    expect(escoTiles(rows).escalated).toBe(2);
+  });
+
+  it('an Urgent ticket awaiting the ESCO is counted once', () => {
+    const rows = [makeTicket({ status: 'Awaiting ESCO', escoPrio: 'Urgent' })];
+    expect(escoTiles(rows).action).toBe(1);
+    expect(navCounts(rows, NOW).action).toBe(1);
   });
 
   it('Company escalated filter keeps open escalated and acknowledged tickets', () => {
@@ -253,7 +273,7 @@ describe('counts', () => {
   it('navCounts', () => {
     expect(navCounts(fixture(), NOW)).toEqual({
       open: 3,
-      action: 1,
+      action: 2,
       flaggedOpen: 1,
       overdue: 2,
     });
@@ -262,7 +282,8 @@ describe('counts', () => {
   it('escoTiles', () => {
     expect(escoTiles(fixture())).toEqual({
       open: 3,
-      action: 1,
+      escalated: 0,
+      action: 2,
       resolved: 1,
       urgent: 2,
     });

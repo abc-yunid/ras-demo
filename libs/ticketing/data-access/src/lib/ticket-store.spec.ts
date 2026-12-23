@@ -130,6 +130,7 @@ describe('TicketStore', () => {
       });
       expect(store.escoTiles()).toEqual({
         open: 3,
+        escalated: 1,
         action: 1,
         resolved: 1,
         urgent: 1,

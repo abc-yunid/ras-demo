@@ -18,7 +18,7 @@ import {
   isOpen,
   isOverdue,
   lastUpdate,
-  needsEsco,
+  needsEscoAction,
 } from './rules';
 
 export interface Visibility {
@@ -61,7 +61,8 @@ export function filterRows(
 ): Ticket[] {
   if (role === 'esco') {
     return rows.filter((t) => {
-      if (filter === 'action') return needsEsco(t);
+      if (filter === 'action') return needsEscoAction(t);
+      if (filter === 'escalated') return isEscalated(t);
       if (filter === 'resolved') return !isOpen(t);
       if (filter === 'urgent') return isOpen(t) && highOrUrgent(t.escoPrio);
       return true;
@@ -131,7 +132,7 @@ export interface NavCounts {
 export function navCounts(rows: readonly Ticket[], now: number): NavCounts {
   return {
     open: rows.filter(isOpen).length,
-    action: rows.filter(needsEsco).length,
+    action: rows.filter(needsEscoAction).length,
     flaggedOpen: rows.filter((t) => t.flagged && isOpen(t)).length,
     overdue: rows.filter((t) => isOverdue(t, now)).length,
   };
@@ -139,6 +140,7 @@ export function navCounts(rows: readonly Ticket[], now: number): NavCounts {
 
 export interface EscoTiles {
   open: number;
+  escalated: number;
   action: number;
   resolved: number;
   urgent: number;
@@ -147,7 +149,8 @@ export interface EscoTiles {
 export function escoTiles(rows: readonly Ticket[]): EscoTiles {
   return {
     open: rows.filter(isOpen).length,
-    action: rows.filter(needsEsco).length,
+    escalated: rows.filter(isEscalated).length,
+    action: rows.filter(needsEscoAction).length,
     resolved: rows.filter((t) => !isOpen(t)).length,
     urgent: rows.filter((t) => isOpen(t) && highOrUrgent(t.escoPrio)).length,
   };
