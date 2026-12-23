@@ -1,4 +1,4 @@
-import { DAY_MS, Escalation } from './model';
+import { DAY_MS, Escalation, Ticket } from './model';
 import {
   ageDays,
   ageLabel,
@@ -14,6 +14,7 @@ import {
   lastUpdate,
   maskAccount,
   needsEsco,
+  needsEscoAction,
   shouldAutoEscalate,
 } from './rules';
 import { daysAgo, HOUR_MS, makeTicket, NOW } from './testing';
@@ -30,6 +31,29 @@ describe('status rules', () => {
   it('needsEsco is true only for Awaiting ESCO', () => {
     expect(needsEsco(makeTicket({ status: 'Awaiting ESCO' }))).toBe(true);
     expect(needsEsco(makeTicket({ status: 'In progress' }))).toBe(false);
+  });
+
+  it.each<[string, Partial<Ticket>, boolean]>([
+    [
+      'awaiting the ESCO, not urgent',
+      { status: 'Awaiting ESCO', escoPrio: 'Medium' },
+      true,
+    ],
+    ['Urgent and open', { status: 'New', escoPrio: 'Urgent' }, true],
+    ['Urgent and Resolved', { status: 'Resolved', escoPrio: 'Urgent' }, false],
+    ['Urgent and Closed', { status: 'Closed', escoPrio: 'Urgent' }, false],
+    [
+      'High and In progress',
+      { status: 'In progress', escoPrio: 'High' },
+      false,
+    ],
+    [
+      'Urgent to the Company only',
+      { status: 'In progress', escoPrio: 'Medium', coPrio: 'Urgent' },
+      false,
+    ],
+  ])('needsEscoAction: %s', (_, over, expected) => {
+    expect(needsEscoAction(makeTicket(over))).toBe(expected);
   });
 });
 

@@ -94,6 +94,60 @@ test('ESCO: counts, tile filter, search, reply and focus return', async ({
   ).toHaveAccessibleName(/In progress$/);
 });
 
+test('ESCO: the Escalated card filters to RA-10482 and toggles back', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const escalated = page.getByRole('button', { name: /^\d+ Escalated$/ });
+  await expect(escalated).toContainText('1');
+
+  await escalated.click();
+  await expect(escalated).toHaveAttribute('aria-pressed', 'true');
+  await expect(ticketRows(page)).toHaveCount(1);
+  await expect(ticketRows(page).first()).toHaveAccessibleName(/^RA-10482,/);
+
+  await escalated.click();
+  await expect(escalated).toHaveAttribute('aria-pressed', 'false');
+  await expect(ticketRows(page)).toHaveCount(4);
+});
+
+test('ESCO: a new Urgent ticket counts under Needs my reply', async ({
+  page,
+}) => {
+  await page.goto('/esco/new');
+  await page
+    .getByRole('combobox', { name: 'Category' })
+    .selectOption('Billing dispute');
+  await page.getByRole('radio', { name: 'Urgent' }).check();
+  await page
+    .getByRole('textbox', { name: 'Subject', exact: true })
+    .fill('Bill shows the wrong supply rate');
+  await page
+    .getByRole('textbox', { name: 'Description' })
+    .fill('The March bill uses last year’s rate for this account.');
+  await page.getByRole('button', { name: 'Submit ticket' }).click();
+
+  const drawer = page.getByRole('dialog');
+  await drawer.getByRole('button', { name: 'Close' }).click();
+  await expect(drawer).toHaveCount(0);
+
+  const needsReply = page.getByRole('button', { name: /^\d+ Needs my reply$/ });
+  await expect(needsReply).toContainText('2');
+
+  // The side nav badge agrees, and its route lists the same two tickets.
+  const navLink = page.getByRole('link', { name: /Needs my reply/ });
+  await expect(navLink).toContainText('2');
+  await navLink.click();
+  await expect(page).toHaveURL(/\/esco\/needs-reply$/);
+  await expect(ticketRows(page)).toHaveCount(2);
+  const added = page.getByRole('row', { name: /^RA-10489,.*, New$/ });
+  await expect(added).toBeVisible();
+  await expect(added.getByText('Action required')).toHaveCount(0);
+  await expect(
+    page.getByRole('row', { name: /^RA-10482,/ }).getByText('Action required'),
+  ).toBeVisible();
+});
+
 test('ESCO: a control focused during the drawer slide-out keeps focus', async ({
   page,
 }) => {
